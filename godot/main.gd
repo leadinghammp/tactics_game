@@ -10,6 +10,7 @@ const Saves = preload("res://core/saves.gd")
 const Screens = preload("res://screens.gd")
 const FightView = preload("res://fight_view.gd")
 const Sound = preload("res://sound.gd")
+const RichLabel = preload("res://rich_label.gd")
 const T := 32
 const PANEL := 330
 const COL := {"player": Color("#5c98ff"), "enemy": Color("#ff5a48"), "ally": Color("#63c96f"),
@@ -54,7 +55,7 @@ var fight
 var sound
 var side_panel: Panel
 var head: Label
-var info_label: RichTextLabel
+var info_label                     # rich_label.gd
 var buttons: VBoxContainer
 var button_key := ""
 var banner: Label
@@ -77,19 +78,52 @@ func _ready() -> void:
 
 ## FireAndWind.exe -- --self-test : the shipped game plays chapter 1 by itself for up to 20 turns, says how it went
 ## and quits. Auto-play can wander without finishing (as in Python), so reaching turn 20 also passes.
+## Add --shots=FOLDER (in a window, not --headless) to save the title, the battle and a side-view fight as pictures.
 func _self_test() -> void:
+	var shots := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shots="):
+			shots = a.substr(8)
 	keep_settings = false
-	settings.side_view = false
-	Engine.max_fps = 0                 # no need to wait for the screen
-	Engine.time_scale = 20.0           # nor for the walking and the blows
+	settings.side_view = shots != ""
+	if shots == "":
+		Engine.max_fps = 0             # no screen to wait for
+	else:
+		DirAccess.make_dir_recursive_absolute(shots)
+		await _shot(shots, "title")
+		state = State.new()            # a campaign that is never saved: run stays null
+		state.start("normal", 1)
+		screens.brief()
+		await _shot(shots, "brief")
+		screens.camp()
+		await _shot(shots, "camp")
+		screens.sentiment(Callable(), "Back")
+		await _shot(shots, "beliefs")
+	Engine.time_scale = 20.0           # no need to wait for the walking and the blows
 	single_battle(1, "*")
 	b.dice = Dice.new(7)
+	if shots != "":
+		await _shot(shots, "battle")
 	auto = true
+	var fought := false
 	while b != null and b.result == "" and b.turn <= 20:
+		if shots != "" and mode == "fight" and not fought:
+			fought = true
+			Engine.time_scale = 1.0
+			for i in 25:
+				await get_tree().process_frame
+			await _shot(shots, "fight")
+			Engine.time_scale = 20.0
 		await get_tree().process_frame
 	var ok: bool = b != null
 	print("SELF TEST: %s, chapter 1 %s on turn %d" % ["PASS" if ok else "FAIL", b.result if ok and b.result != "" else "still going", b.turn if ok else 0])
 	get_tree().quit(0 if ok else 1)
+
+
+func _shot(folder: String, name: String) -> void:
+	for i in 10:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(folder.path_join(name + ".png"))
 
 
 func change_setting(what: String, value) -> void:
@@ -116,8 +150,9 @@ func _build_ui() -> void:
 	head = Label.new()
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(head)
-	info_label = RichTextLabel.new()
-	info_label.bbcode_enabled = true
+	info_label = RichLabel.new()
+	info_label.color = Screens.TEXT
+	info_label.clip_contents = true
 	info_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(info_label)
 	buttons = VBoxContainer.new()
@@ -263,7 +298,7 @@ func start_battle(deploy: Array = [], saved = null) -> void:
 	else:
 		b.setup(state, 0, deploy)
 	b.dice = Dice.new(int(Time.get_unix_time_from_system() * 1000) % 2000000011)
-	map_tex = DB.load_png("res://maps/%s.png" % b.v.layout)
+	map_tex = DB.load_png("res://maps/%s.webp" % b.v.layout)
 	place_all()
 	screens.close()
 	side_panel.visible = true
@@ -308,7 +343,7 @@ func save_battle() -> void:
 func sheet_of(u) -> Texture2D:
 	var k := "%s_%s" % [u.sheet, u.team]
 	if not sheets.has(k):
-		sheets[k] = DB.load_png("res://sprites/%s.png" % k)
+		sheets[k] = DB.load_png("res://sprites/%s.webp" % k)
 		atlases[u.sheet] = DB.read_json("res://sprites/%s.json" % u.sheet)
 	return sheets[k]
 

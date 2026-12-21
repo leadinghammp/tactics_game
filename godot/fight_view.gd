@@ -1,6 +1,6 @@
 extends Control
 ## The side-view battle: replays the strikes the rules have already decided, in a window over the map.
-## Fighters with painted art (battle/<key>.png) use it; everyone else is their map sprite, enlarged.
+## Fighters with painted art (battle/<key>.webp) use it; everyone else is their map sprite, enlarged.
 
 signal finished
 
@@ -46,7 +46,7 @@ var scene: Texture2D
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
 	visible = false
 
@@ -72,9 +72,9 @@ func _fighter(u, hp_before: Dictionary) -> Dictionary:
 	var key: String = u.key if u.key != "" else u.talk_key
 	if key != "" and not art.has(key):
 		art[key] = {}
-		if FileAccess.file_exists("res://battle/%s.png" % key):
+		if FileAccess.file_exists("res://battle/%s.webp" % key):
 			art[key] = DB.read_json("res://battle/%s.json" % key)
-			art[key].tex = DB.load_png("res://battle/%s.png" % key)
+			art[key].tex = DB.load_png("res://battle/%s.webp" % key)
 	return {"unit": u, "hp": hp_before[u], "shown": float(hp_before[u]), "move": "stand", "frame": 0.0, "art": art.get(key, {})}
 
 
@@ -295,7 +295,7 @@ func _draw_shot(u, at: Vector2, mirror: bool, part: float) -> void:
 # ── the painted ground behind them ───────────────────────────────────────
 func _paint_scene(biome: String) -> Texture2D:
 	var c: Array = SCENES.get(biome, SCENES.frontier).map(func(x): return Color(x))
-	var img := Image.create(int(CELL.x), int(CELL.y), false, Image.FORMAT_RGB8)
+	var img := Image.create_empty(int(CELL.x), int(CELL.y), false, Image.FORMAT_RGB8)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(biome)
 	var bayer := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]

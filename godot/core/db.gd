@@ -35,7 +35,10 @@ static func whole(v):
 
 static func load_png(path: String) -> Texture2D:
 	var img := Image.new()                      # raw bytes: works from a folder and from inside the .exe
-	img.load_png_from_buffer(FileAccess.get_file_as_bytes(path))
+	if path.ends_with(".webp"):
+		img.load_webp_from_buffer(FileAccess.get_file_as_bytes(path))
+	else:
+		img.load_png_from_buffer(FileAccess.get_file_as_bytes(path))
 	return ImageTexture.create_from_image(img)
 
 

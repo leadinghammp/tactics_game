@@ -9,7 +9,7 @@ This list is written by the build. Don't edit it or the `game` folder by hand; t
 
 | File | Why |
 |---|---|
-| `dist/FireAndWind.exe` | the whole game in one file: Godot's release player plus the {COUNT} files below |
+| `dist/FireAndWind.exe` | the whole game in one file (about 14 MB): the game's own Godot player plus the {COUNT} files below, compressed; on first start it unpacks to `%LOCALAPPDATA%\FireAndWind\engine\` |
 | `dist/GODOT_LICENSE.txt` | Godot's licence asks for this notice to travel with the game |
 
 Nothing else is needed: no Python, no Godot install, no other folders. Saves go to
@@ -25,7 +25,8 @@ sound and side-view battles. The Python code is where the data and art come from
 | `godot/` | the Godot project; `tests/` (with `tests/parity.json`) and `tools/` stay out of the package |
 | `python/export_godot.py` | turns the campaign data, maps, sprites, side-view art, portraits and sounds into the Godot files |
 | `python/godot_parity.py` | records whole campaigns in Python so `tests/parity_test.gd` can check Godot plays them the same |
-| Godot export template `windows_release_x86_64.exe` | in `%APPDATA%\Godot\export_templates\4.7.2.stable\`; the build puts the game on its end |
+| `engine/` | the game's own Godot player and the launcher that compresses it (`engine/README.md`); built copies go in `engine/bin/` |
+| Godot export template `windows_release_x86_64.exe` | in `%APPDATA%\Godot\export_templates\4.7.2.stable\`; used only when `engine/bin/` is empty |
 | `python/ui_sfx.py` | makes the sounds |
 | `python/graphics/new_character/paint_proto/rigby/*_rigby_sheet.png`, `final6` portraits | the side-view fighters and portraits |
 | `python/campaign/` | chapters, maps (`campaign/maps/`), units, classes and the map painter |

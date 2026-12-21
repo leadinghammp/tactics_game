@@ -1,0 +1,13 @@
+[package]
+name = "fw_pack"
+version = "0.1.0"
+edition = "2021"
+
+# no dependencies: compression comes from Windows itself (cabinet.dll)
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

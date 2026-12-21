@@ -1,8 +1,9 @@
 extends SceneTree
 ## Fill package/game with exactly the files the game needs, list them in package/PACKAGE_LIST.md,
 ## and build dist/FireAndWind.exe from that folder.
-##   godot --headless --path godot -s tools/build_exe.gd [-- --list-only]
-## The exe is Godot's release player (the export template, no editor inside) with the game packed onto its end.
+##   godot --headless --path godot -s tools/build_exe.gd [-- --list-only] [--engine=PATH] [--no-pack]
+## The exe is a Godot release player with the game on its end. With engine/bin/ built (engine/README.md) that is the
+## game's own 2D player, compressed into a small launcher; without it, Godot's stock export template, uncompressed.
 
 const CORE := {
 	"project.godot": "Godot settings: window size, 30 frames a second, start scene, save folder",
@@ -11,6 +12,7 @@ const CORE := {
 	"screens.gd": "title, saves, brief, camp, shop, results, crossroads, belief square, endings",
 	"fight_view.gd": "the side-view battle scene",
 	"sound.gd": "sound effects",
+	"rich_label.gd": "the battle panel's coloured text",
 	"core/battle.gd": "a battle's rules: placing, moving, fighting, healing, talking, winning, the computer players",
 	"core/state.gd": "the campaign: army, houses, factions, supports, beliefs, route, camp",
 	"core/belief.gd": "the belief square and how beliefs move",
@@ -44,11 +46,11 @@ func needed() -> Dictionary:
 		for r in c.variants:
 			var lay: String = c.variants[r].layout
 			var line := "chapter %d, %s" % [int(c.number), data.layouts[lay].get("name", lay)]
-			var f := "maps/%s.png" % lay
+			var f := "maps/%s.webp" % lay
 			out[f] = (out[f] + "; " + line) if out.has(f) else "map for " + line
 	for dir in SHIPPED_FOLDERS:
 		for f in all_files("res://" + dir):
-			if f.get_extension() in ["png", "json", "wav"]:
+			if f.get_extension() in ["png", "webp", "json", "wav"]:
 				out[dir + "/" + f] = SHIPPED_FOLDERS[dir] % f.get_basename().replace("_", " ")
 	return out
 
@@ -122,20 +124,33 @@ func _init() -> void:
 	var dist := project.path_join("dist")
 	DirAccess.make_dir_recursive_absolute(dist)
 	var pck := dist.path_join("game.pck")
-	var packer := PCKPacker.new()
-	packer.pck_start(pck)
+	var pck_writer := PCKPacker.new()
+	pck_writer.pck_start(pck)
 	for f in want:
-		packer.add_file("res://" + f, stage.path_join(f))
-	packer.flush()
+		pck_writer.add_file("res://" + f, stage.path_join(f))
+	pck_writer.flush()
 
 	# Godot's release player: no editor inside, smaller and faster to start than the editor program
+	# The game's own player (engine/README.md: 2D only, about 19 MB) if it has been built, else Godot's stock one.
 	var v := Engine.get_version_info()
-	var engine := OS.get_environment("APPDATA").path_join("Godot/export_templates/%d.%d.%d.%s/windows_release_x86_64.exe" % [v.major, v.minor, v.patch, v.status])
+	var engine := project.path_join("engine/bin/fireandwind_player.exe")
+	if not FileAccess.file_exists(engine):
+		engine = OS.get_environment("APPDATA").path_join("Godot/export_templates/%d.%d.%d.%s/windows_release_x86_64.exe" % [v.major, v.minor, v.patch, v.status])
+	var packer := project.path_join("engine/bin/fw_pack.exe")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--engine="):
+			engine = a.substr(9)
+		if a == "--no-pack":
+			packer = ""
+	print("player: ", engine)
 	if not FileAccess.file_exists(engine):
 		printerr("FAIL: no export template at %s" % engine)
 		quit(1)
 		return
 	var exe := dist.path_join("FireAndWind.exe")
+	var packing := packer != "" and FileAccess.file_exists(packer)
+	if packing:
+		exe = dist.path_join("FireAndWind_unpacked.exe")
 	var out := FileAccess.open(exe, FileAccess.WRITE)
 	if out == null:
 		printerr("FAIL: cannot write %s (is the game running?)" % exe)
@@ -152,5 +167,15 @@ func _init() -> void:
 	DirAccess.remove_absolute(pck)
 	var notice := FileAccess.open(dist.path_join("GODOT_LICENSE.txt"), FileAccess.WRITE)
 	notice.store_string("FireAndWind.exe is built on the Godot Engine.\n\n" + Engine.get_license_text())
-	print("%s: %.0f MB" % [exe, FileAccess.open(exe, FileAccess.READ).get_length() / 1048576.0])
+	if packing:                        # compress it into the launcher (engine/fw_pack): one file under 15 MB
+		var said: Array = []
+		var code := OS.execute(packer, ["pack", exe, dist.path_join("FireAndWind.exe")], said, true)
+		if code != 0:
+			printerr("FAIL: packing: ", said)
+			quit(1)
+			return
+		DirAccess.remove_absolute(exe)
+		exe = dist.path_join("FireAndWind.exe")
+	var bytes: int = FileAccess.open(exe, FileAccess.READ).get_length()
+	print("%s: %d bytes (%.2f MB)%s" % [exe, bytes, bytes / 1e6, ", packed" if packing else ""])
 	quit()

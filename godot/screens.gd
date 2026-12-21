@@ -44,12 +44,30 @@ static func make_theme() -> Theme:
 	t.set_color("font_color", "Label", TEXT)
 	t.set_color("default_color", "RichTextLabel", TEXT)
 	t.set_stylebox("panel", "ItemList", _flat(Color("#141923"), edge, 1, 6))
+	for on in [true, false]:            # our own boxes: the engine is built without the SVG reader the stock ones need
+		for off in [false, true]:
+			t.set_icon(("checked" if on else "unchecked") + ("_disabled" if off else ""), "CheckBox", _check_icon(on, off))
 	t.default_font_size = 16
 	return t
 
 
+## a 16 px box, gold-edged, with a tick when on
+static func _check_icon(on: bool, disabled: bool) -> ImageTexture:
+	var img := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	var rim := Color("#8a7443") if not disabled else Color("#4a4a4a")
+	for i in range(1, 15):
+		for j in range(1, 15):
+			var border := i == 1 or i == 14 or j == 1 or j == 14
+			img.set_pixel(i, j, rim if border else Color("#141923"))
+	if on:
+		var tick := Color("#e2c069") if not disabled else Color("#7a7a7a")
+		for p in [[4, 8], [5, 9], [6, 10], [7, 9], [8, 8], [9, 7], [10, 6], [11, 5], [4, 7], [5, 8], [6, 9], [7, 8], [8, 7], [9, 6], [10, 5], [11, 4]]:
+			img.set_pixel(p[0], p[1], tick)
+	return ImageTexture.create_from_image(img)
+
+
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
 
 
@@ -81,7 +99,7 @@ func page(heading: String, width := 780, height := 0) -> void:
 	visible = true
 	main.mode = "screen"
 	var middle := CenterContainer.new()
-	middle.set_anchors_preset(PRESET_FULL_RECT)
+	middle.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(middle)
 	var frame := PanelContainer.new()
 	frame.custom_minimum_size = Vector2(width, height)
@@ -95,7 +113,8 @@ func page(heading: String, width := 780, height := 0) -> void:
 func line(text: String, color := TEXT, font_size := 17, into: Control = box) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if not into is HBoxContainer:          # in a row a wrapping label has no width of its own: one letter a line
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_font_size_override("font_size", font_size)
 	into.add_child(l)
@@ -150,7 +169,7 @@ func portrait(key: String, into: Control) -> void:
 	else:
 		var sheet: String = DB.d.player_classes[DB.people[key].cls].sheet
 		var a := AtlasTexture.new()
-		a.atlas = DB.load_png("res://sprites/%s_player.png" % sheet)
+		a.atlas = DB.load_png("res://sprites/%s_player.webp" % sheet)
 		var c: Array = DB.read_json("res://sprites/%s.json" % sheet)["idle_down_0"]
 		a.region = Rect2(c[0], c[1], c[2], c[3])
 		pic.texture = a
@@ -508,7 +527,7 @@ func sentiment(then: Callable, word := "March on") -> void:
 	visible = true
 	main.mode = "screen"
 	var back := Panel.new()
-	back.set_anchors_preset(PRESET_FULL_RECT)
+	back.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(back)
 	var square := Control.new()
 	square.position = Vector2(130, 80)

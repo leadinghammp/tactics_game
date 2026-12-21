@@ -248,3 +248,6 @@ python/graphics/geography_samples/
 python/graphics/movement_layers/
 python/graphics/map_previews/
 python/graphics/tileset_sheets/
+# the game's own engine and launcher, built from engine/ (engine/README.md)
+engine/bin/
+engine/fw_pack/target/

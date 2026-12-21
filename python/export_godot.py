@@ -3,7 +3,7 @@
     python export_godot.py [data|maps|sprites|battle|sounds ...]     (default: all; needs numpy and Pillow, not pygame)
 
 ../godot/data/campaign.json   rules, roster, classes, items, factions, chapters, crossroads, map layouts
-../godot/maps/                one picture per layout
+../godot/maps/                one picture per layout (lossless WebP: the same pixels in 40% of the bytes)
 ../godot/sprites/             map units in their army colours
 ../godot/battle/              side-view battle art, only the frames that differ, packed
 ../godot/portraits/           faces
@@ -142,7 +142,7 @@ def write_data() -> None:
 # ── pictures ────────────────────────────────────────────────────────────────
 def write_maps() -> None:
     for lid in atlas.LAYOUTS:
-        Image.fromarray(render.bake(mapfile.load(lid)), "RGB").save(OUT / "maps" / f"{lid}.png")
+        Image.fromarray(render.bake(mapfile.load(lid)), "RGB").save(OUT / "maps" / f"{lid}.webp", lossless=True, method=6, quality=100)
     print(f"{len(atlas.LAYOUTS)} maps")
 
 
@@ -153,9 +153,16 @@ def write_sprites() -> None:
     want |= {(sheet_key(k), team) for k in classes.NONCOMBAT_HP for team in ("player", "npc")}
     for key, team in sorted(want):
         a = rc.sheet(key, "game")
-        Image.fromarray(rc.recolour(a, key, faction=TEAM_FACTION[team])).save(OUT / "sprites" / f"{key}_{team}.png")
+        save_webp(np.asarray(rc.recolour(a, key, faction=TEAM_FACTION[team])), OUT / "sprites" / f"{key}_{team}.webp")
         shutil.copy(SHEETS / f"{key}.json", OUT / "sprites" / f"{key}.json")
     print(f"{len(want)} unit sheets")
+
+
+def save_webp(a: np.ndarray, path: Path) -> None:
+    """The same pixels and transparency as lossless WebP: smaller than PNG, and the exe has to stay under 15 MB."""
+    a = a.copy()
+    a[a[..., 3] == 0] = 0
+    Image.fromarray(a).save(path, lossless=True, method=6, quality=100, exact=True)
 
 
 def save_small(a: np.ndarray, path: Path) -> None:
@@ -200,7 +207,7 @@ def pack_fighter(key: str) -> None:
     page = np.zeros((y + row_h, width, 4), np.uint8)
     for (px, py, w, h, _, _), (_, f) in zip(rects, cells):
         page[py:py + h, px:px + w] = f
-    save_small(page, OUT / "battle" / f"{key}.png")
+    save_webp(page, OUT / "battle" / f"{key}.webp")
     (OUT / "battle" / f"{key}.json").write_text(json.dumps(dict(cells=rects, moves=moves)))
 
 

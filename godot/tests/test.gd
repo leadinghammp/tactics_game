@@ -36,11 +36,11 @@ func look(b) -> String:
 
 
 func check_setup(name: String, b) -> void:
-	if not FileAccess.file_exists("res://maps/%s.png" % b.v.layout):
+	if not FileAccess.file_exists("res://maps/%s.webp" % b.v.layout):
 		fail(name + ": no map picture " + b.v.layout)
 	var taken := {}
 	for u in b.all_units():
-		if not FileAccess.file_exists("res://sprites/%s_%s.png" % [u.sheet, u.team]) or not FileAccess.file_exists("res://sprites/%s.json" % u.sheet):
+		if not FileAccess.file_exists("res://sprites/%s_%s.webp" % [u.sheet, u.team]) or not FileAccess.file_exists("res://sprites/%s.json" % u.sheet):
 			fail("%s: no map sprite %s_%s" % [name, u.sheet, u.team])
 		if u.gone or b.waves.size() and not u.alive():
 			continue
@@ -91,7 +91,7 @@ func check_files() -> void:
 			fail("no sound " + s)
 	var painted := 0
 	for k in DB.people:
-		if not FileAccess.file_exists("res://battle/%s.png" % k):
+		if not FileAccess.file_exists("res://battle/%s.webp" % k):
 			continue
 		painted += 1
 		var a: Dictionary = DB.read_json("res://battle/%s.json" % k)
