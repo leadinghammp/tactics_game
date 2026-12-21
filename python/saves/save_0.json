@@ -1,0 +1,431 @@
+{
+  "slot": 0,
+  "version": 2,
+  "chapter": 1,
+  "turn": 1,
+  "gold": 300,
+  "play_time": 0,
+  "completed_cutscenes": [
+    "chapter_1_intro"
+  ],
+  "completed_tutorials": [],
+  "roster": [
+    {
+      "uid": 1,
+      "name": "Elena",
+      "unit_class": "Cavalier",
+      "promoted_class": null,
+      "promotion_level": 0,
+      "team": "player",
+      "x": 4,
+      "y": 7,
+      "level": 1,
+      "hp": 21,
+      "max_hp": 21,
+      "strength": 8,
+      "magic": 3,
+      "skill": 7,
+      "speed": 7,
+      "luck": 6,
+      "defence": 6,
+      "resistance": 4,
+      "exp": 0,
+      "is_alive": true,
+      "moved": false,
+      "attacked": false,
+      "status": null,
+      "weapon_ranks": {},
+      "inventory": [
+        {
+          "item_id": "iron_sword",
+          "name": "Iron Sword",
+          "type": "sword",
+          "might": 4,
+          "hit": 95,
+          "crit": 5,
+          "weight": 5,
+          "uses": 45,
+          "range": [
+            1,
+            1
+          ],
+          "magic": false,
+          "element": null
+        },
+        {
+          "item_id": "leather_armor",
+          "name": "Leather Armor"
+        },
+        {
+          "item_id": "potion",
+          "name": "Potion",
+          "effect": "heal",
+          "effect_amount": 25
+        },
+        {
+          "item_id": "iron_sword",
+          "name": "Iron Sword",
+          "type": "sword",
+          "might": 4,
+          "hit": 95,
+          "crit": 5,
+          "weight": 5,
+          "uses": 45,
+          "range": [
+            1,
+            1
+          ],
+          "magic": false,
+          "element": null
+        }
+      ],
+      "equipped": 0,
+      "supply": {
+        "amount": 100,
+        "max": 100
+      },
+      "skill_ids": [],
+      "equipped_skill_id": null,
+      "learned_skills": [],
+      "support_points": {
+        "2": 300
+      },
+      "support_tiers": {
+        "2": {
+          "uid_other": 2,
+          "tier": 3,
+          "seen": false,
+          "dialogue_pool": []
+        }
+      },
+      "combat_history": [],
+      "family": {
+        "uid": 0,
+        "parent_uids": [],
+        "child_uids": [],
+        "spouse_uid": null,
+        "siblings": []
+      },
+      "background": null,
+      "chapter_fallen": null
+    },
+    {
+      "uid": 2,
+      "name": "Marcus",
+      "unit_class": "Templar",
+      "promoted_class": null,
+      "promotion_level": 0,
+      "team": "player",
+      "x": 3,
+      "y": 6,
+      "level": 2,
+      "hp": 25,
+      "max_hp": 25,
+      "strength": 10,
+      "magic": 2,
+      "skill": 6,
+      "speed": 5,
+      "luck": 4,
+      "defence": 9,
+      "resistance": 3,
+      "exp": 0,
+      "is_alive": true,
+      "moved": false,
+      "attacked": false,
+      "status": null,
+      "weapon_ranks": {},
+      "inventory": [
+        {
+          "item_id": "iron_lance",
+          "name": "Iron Lance",
+          "type": "lance",
+          "might": 5,
+          "hit": 90,
+          "crit": 0,
+          "weight": 7,
+          "uses": 40,
+          "range": [
+            1,
+            1
+          ],
+          "magic": false,
+          "element": null
+        },
+        {
+          "item_id": "steel_armor",
+          "name": "Steel Armor"
+        },
+        {
+          "item_id": "potion",
+          "name": "Potion",
+          "effect": "heal",
+          "effect_amount": 25
+        },
+        {
+          "item_id": "vulnerary",
+          "name": "Vulnerary",
+          "effect": "heal",
+          "effect_amount": 50
+        }
+      ],
+      "equipped": 0,
+      "supply": {
+        "amount": 100,
+        "max": 100
+      },
+      "skill_ids": [],
+      "equipped_skill_id": null,
+      "learned_skills": [],
+      "support_points": {
+        "1": 300
+      },
+      "support_tiers": {
+        "1": {
+          "uid_other": 1,
+          "tier": 3,
+          "seen": false,
+          "dialogue_pool": []
+        }
+      },
+      "combat_history": [],
+      "family": {
+        "uid": 0,
+        "parent_uids": [],
+        "child_uids": [],
+        "spouse_uid": null,
+        "siblings": []
+      },
+      "background": null,
+      "chapter_fallen": null
+    },
+    {
+      "uid": 3,
+      "name": "Aria",
+      "unit_class": "Yeoman",
+      "promoted_class": null,
+      "promotion_level": 0,
+      "team": "player",
+      "x": 3,
+      "y": 7,
+      "level": 1,
+      "hp": 21,
+      "max_hp": 21,
+      "strength": 6,
+      "magic": 2,
+      "skill": 9,
+      "speed": 8,
+      "luck": 7,
+      "defence": 4,
+      "resistance": 3,
+      "exp": 0,
+      "is_alive": true,
+      "moved": false,
+      "attacked": false,
+      "status": null,
+      "weapon_ranks": {},
+      "inventory": [
+        {
+          "item_id": "iron_bow",
+          "name": "Iron Bow",
+          "type": "bow",
+          "might": 5,
+          "hit": 85,
+          "crit": 0,
+          "weight": 4,
+          "uses": 40,
+          "range": [
+            2,
+            2
+          ],
+          "magic": false,
+          "element": null
+        },
+        {
+          "item_id": "leather_armor",
+          "name": "Leather Armor"
+        },
+        {
+          "item_id": "potion",
+          "name": "Potion",
+          "effect": "heal",
+          "effect_amount": 25
+        }
+      ],
+      "equipped": 0,
+      "supply": {
+        "amount": 100,
+        "max": 100
+      },
+      "skill_ids": [],
+      "equipped_skill_id": null,
+      "learned_skills": [],
+      "support_points": {},
+      "support_tiers": {},
+      "combat_history": [],
+      "family": {
+        "uid": 0,
+        "parent_uids": [],
+        "child_uids": [],
+        "spouse_uid": null,
+        "siblings": []
+      },
+      "background": null,
+      "chapter_fallen": null
+    },
+    {
+      "uid": 4,
+      "name": "Theron",
+      "unit_class": "Thaumaturge",
+      "promoted_class": null,
+      "promotion_level": 0,
+      "team": "player",
+      "x": 4,
+      "y": 6,
+      "level": 1,
+      "hp": 21,
+      "max_hp": 21,
+      "strength": 3,
+      "magic": 9,
+      "skill": 5,
+      "speed": 6,
+      "luck": 5,
+      "defence": 3,
+      "resistance": 7,
+      "exp": 0,
+      "is_alive": true,
+      "moved": false,
+      "attacked": false,
+      "status": null,
+      "weapon_ranks": {},
+      "inventory": [
+        {
+          "item_id": "fire_tome",
+          "name": "Fire Tome",
+          "type": "tome",
+          "might": 6,
+          "hit": 90,
+          "crit": 0,
+          "weight": 4,
+          "uses": 30,
+          "range": [
+            1,
+            2
+          ],
+          "magic": true,
+          "element": "fire"
+        },
+        {
+          "item_id": "robes",
+          "name": "Robes"
+        },
+        {
+          "item_id": "potion",
+          "name": "Potion",
+          "effect": "heal",
+          "effect_amount": 25
+        }
+      ],
+      "equipped": 0,
+      "supply": {
+        "amount": 100,
+        "max": 100
+      },
+      "skill_ids": [],
+      "equipped_skill_id": null,
+      "learned_skills": [],
+      "support_points": {},
+      "support_tiers": {},
+      "combat_history": [],
+      "family": {
+        "uid": 0,
+        "parent_uids": [],
+        "child_uids": [],
+        "spouse_uid": null,
+        "siblings": []
+      },
+      "background": null,
+      "chapter_fallen": null
+    },
+    {
+      "uid": 5,
+      "name": "Lyra",
+      "unit_class": "Chaplain",
+      "promoted_class": null,
+      "promotion_level": 0,
+      "team": "player",
+      "x": 5,
+      "y": 6,
+      "level": 1,
+      "hp": 21,
+      "max_hp": 21,
+      "strength": 3,
+      "magic": 8,
+      "skill": 4,
+      "speed": 5,
+      "luck": 8,
+      "defence": 4,
+      "resistance": 8,
+      "exp": 0,
+      "is_alive": true,
+      "moved": false,
+      "attacked": false,
+      "status": null,
+      "weapon_ranks": {},
+      "inventory": [
+        {
+          "item_id": "heal_staff",
+          "name": "Heal Staff",
+          "type": "staff",
+          "might": 0,
+          "hit": 100,
+          "crit": 0,
+          "weight": 3,
+          "uses": 30,
+          "range": [
+            1,
+            1
+          ],
+          "magic": false,
+          "element": null
+        },
+        {
+          "item_id": "robes",
+          "name": "Robes"
+        },
+        {
+          "item_id": "potion",
+          "name": "Potion",
+          "effect": "heal",
+          "effect_amount": 25
+        }
+      ],
+      "equipped": 0,
+      "supply": {
+        "amount": 100,
+        "max": 100
+      },
+      "skill_ids": [],
+      "equipped_skill_id": null,
+      "learned_skills": [],
+      "support_points": {},
+      "support_tiers": {},
+      "combat_history": [],
+      "family": {
+        "uid": 0,
+        "parent_uids": [],
+        "child_uids": [],
+        "spouse_uid": null,
+        "siblings": []
+      },
+      "background": null,
+      "chapter_fallen": null
+    }
+  ],
+  "terrain_state": {},
+  "weather_state": {
+    "chapter": 1,
+    "type": "clear"
+  },
+  "supply_state": {},
+  "diplomacy_state": {}
+}

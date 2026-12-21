@@ -1,0 +1,6 @@
+darius      Idle           clean  (max move 0.8)
+darius      Normal attack  backward 10  (max move 21.3)  [f3:lf, f11:ln, f12:an, f13:an, f14:an, f15:an, f16:an, f17:an]
+darius      Critical       backward 9  (max move 28.1)  [f15:an, f17:an, f18:an, f19:an, f20:ln, f20:an, f21:an, f22:an]
+darius      Dodge          clean  (max move 19.8)
+darius      Hurt           clean  (max move 7.0)
+darius      Death          jitter 5, backward 3  (max move 6.3)  [f15:lf, f16:lf, f20:ln]

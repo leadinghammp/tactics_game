@@ -1,0 +1,303 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How the battle sprites are made</title>
+<style>
+body{margin:0;background:#171421;color:#f4ecdf;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:22px 18px 50px}
+h1,h2{font-family:Georgia,serif;font-weight:400;margin:0}h1{font-size:32px}h1 em{color:#d9b25a;font-style:italic}h2{font-size:23px;margin-top:14px}
+canvas{display:block;width:100%;background:#221c33;border-radius:14px;margin-top:12px;touch-action:none;image-rendering:pixelated}
+button{font:inherit;background:none;color:#b4a9bf;border:1px solid #3a3252;border-radius:20px;padding:3px 12px;cursor:pointer}
+button[aria-current=true]{background:#d9b25a;border-color:#d9b25a;color:#171421}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#tabs{margin-top:14px}#tabs button{display:flex;flex-direction:column;align-items:center;border-radius:10px;padding:3px 0;width:68px;font-size:12px;line-height:1.3}
+#tabs canvas{width:56px;height:56px;margin:0;background:none;border-radius:0}
+#say{color:#d8cfe0;max-width:80ch;min-height:4.8em;margin:6px 0 0}
+.tool{--a:#4fb39a;border:2px solid var(--a);border-radius:12px;padding:9px 16px;margin-top:14px;display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline}
+.tool b{font:22px Georgia,serif;color:var(--a)}.tool code{font-size:14px;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;margin-top:18px}td{padding:7px 9px;border-bottom:1px solid #3a3252;vertical-align:baseline}
+tbody tr{cursor:pointer}tbody tr:hover{background:#221c33}td code{color:#b4a9bf;font-size:13px;overflow-wrap:anywhere}
+.dim{color:#b4a9bf;font-size:14px}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>How the <em>battle sprites</em> are made</h1>
+<div class="bar" id="tabs" role="tablist" aria-label="Whole cast or one character"></div>
+
+<section id="cast">
+ <div class="bar" id="rows"></div>
+ <canvas id="grid" width="960" aria-label="Every character playing the chosen action"></canvas>
+ <table><tbody id="steps"></tbody></table>
+ <p class="dim">Rebuild sheets: <code>python -S paint_build.py [name …]</code>, then <code>python -S paint_build.py stop</code>. Rebuild this page: <code>python -B pipeline_page/build.py</code>. Each rig opens in Rigby2D from <code>pixel_tools/rigs/tactics_painted/&lt;name&gt;/&lt;name&gt;.rigby</code>; a rebuild overwrites it.</p>
+ <h2>Would rewriting it in Fortran be faster?</h2>
+ <table id="fortran" style="pointer-events:none"><tbody>
+  <tr><td>Stage</td><td>Now (measured)</td><td>Runs as</td><td>Can Fortran help?</td></tr>
+  <tr><td>Effects and sliver cleanup</td><td>4.90 s</td><td>Python loops + NumPy / SciPy</td><td>Yes, most of all</td></tr>
+  <tr><td>Cutting and rigging</td><td>1.67 s</td><td>Python + NumPy</td><td>Yes</td></tr>
+  <tr><td>Motion keys and cloth</td><td>0.84 s</td><td>Python</td><td>Yes</td></tr>
+  <tr><td>Rigby rendering</td><td>1.37 s</td><td>JavaScript in Node, 4 threads</td><td>Only by replacing Rigby</td></tr>
+  <tr><td>Sheet PNG</td><td>1.00 s</td><td>zlib (already C), threaded</td><td>Very little</td></tr>
+  <tr><td>GIF writing</td><td>3.54 s, overlapped</td><td>Pillow (already C), threaded</td><td>Very little</td></tr>
+ </tbody></table>
+ <table style="pointer-events:none"><tbody>
+  <tr><td>Scenario, all 18 characters</td><td>Full build</td><td>Speed-up</td></tr>
+  <tr><td>Today (measured)</td><td>12.6 s</td><td>1.0×</td></tr>
+  <tr><td>The three “yes” stages in Fortran, each 5× faster</td><td>about 6.7 s</td><td>about 1.9×</td></tr>
+  <tr><td>The same, each 20× faster</td><td>about 5.6 s</td><td>about 2.3×</td></tr>
+  <tr><td>The same, taking no time at all (ceiling)</td><td>5.2 s</td><td>2.4×</td></tr>
+ </tbody></table>
+ <p class="dim">Stage times were measured on this PC on 17 Dec 2026. The Fortran rows are projections from those times (Amdahl’s law), not benchmarks: no Fortran code was written or run. Time outside the three stages is held constant.</p>
+</section>
+
+<section id="one" hidden>
+ <h2 id="who"></h2>
+ <div class="tool" id="tool"><b id="tname"></b><code id="tcall"></code></div>
+ <canvas id="c" width="960" height="540" aria-label="Animated explanation of the current step"></canvas>
+ <div class="bar" id="nav"></div>
+ <h2 id="head"></h2><p id="say"></p>
+</section>
+</main>
+<script>
+const D=@DATA@;
+const ROWS=["stand","attack","critical","dodge","hurt","death"];
+const C=c.getContext("2d");
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),sm=u=>{u=cl(u);return u*u*(3-2*u)};
+const lum=p=>p[0]*.3+p[1]*.59+p[2]*.11,css=p=>`rgb(${p[0]},${p[1]},${p[2]})`;
+const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+function T(s,x,y,col="#b4a9bf",size=17,al="left"){C.fillStyle=col;C.font=size+"px system-ui";C.textAlign=al;C.fillText(s,x,y)}
+function px(x,y,s,col){C.fillStyle=col;C.fillRect(x,y,s+.5,s+.5)}
+function line(a,b,col,w=2){C.strokeStyle=col;C.lineWidth=w;C.beginPath();C.moveTo(a[0],a[1]);C.lineTo(b[0],b[1]);C.stroke()}
+function ring(p,r,col,fill,w=2){C.beginPath();C.arc(p[0],p[1],r,0,7);if(fill){C.fillStyle=col;C.fill()}else{C.strokeStyle=col;C.lineWidth=w;C.stroke()}}
+function path(P,col,w=2){C.beginPath();P.forEach((p,i)=>C[i?"lineTo":"moveTo"](p[0],p[1]));C.closePath();C.strokeStyle=col;C.lineWidth=w;C.stroke()}
+
+// ---- pictures
+const load=s=>new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.src=s});
+function pixels(im){const k=document.createElement("canvas");k.width=k.height=64;const g=k.getContext("2d");g.drawImage(im,0,0);const d=g.getImageData(0,0,64,64).data;
+ const out=grid();for(let y=0;y<64;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4;if(d[i+3]>127)out[y][x]=[d[i],d[i+1],d[i+2]]}return out}
+const grid=()=>Array.from({length:64},()=>Array(64).fill(null));
+function drawGrid(g,x,y,s){for(let j=0;j<g.length;j++)for(let i=0;i<g[0].length;i++)if(g[j][i])px(x+i*s,y+j*s,s,css(g[j][i]))}
+function epx(a){const h=a.length,w=a[0].length,o=Array.from({length:h*2},()=>Array(w*2).fill(null));
+ const at=(y,x)=>a[cl(y,0,h-1)][cl(x,0,w-1)],eq=(p,q)=>p===q||(p&&q&&p[0]==q[0]&&p[1]==q[1]&&p[2]==q[2]);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=a[y][x],up=at(y-1,x),dn=at(y+1,x),lf=at(y,x-1),rt=at(y,x+1);
+  o[2*y][2*x]=eq(lf,up)&&!eq(lf,dn)&&!eq(up,rt)?up:c;o[2*y][2*x+1]=eq(up,rt)&&!eq(up,lf)&&!eq(rt,dn)?rt:c;
+  o[2*y+1][2*x]=eq(dn,lf)&&!eq(dn,rt)&&!eq(lf,up)?lf:c;o[2*y+1][2*x+1]=eq(rt,dn)&&!eq(rt,up)&&!eq(dn,lf)?dn:c}
+ return o}
+
+// median cut, then k-means, on the chosen drawing (the same method as Pillow's, re-run here)
+function palette(g){const raw=[];g.forEach((r,y)=>r.forEach((c,x)=>{if(c)raw.push({x,y,c})}));
+ let boxes=[raw.map(p=>p.c)];const span=(b,ch)=>{let a=255,z=0;for(const p of b){a=Math.min(a,p[ch]);z=Math.max(z,p[ch])}return z-a};
+ while(boxes.length<22){let best=-1,bs=0,bc=0;boxes.forEach((b,i)=>{for(let ch=0;ch<3;ch++){const s=span(b,ch)*Math.sqrt(b.length);if(b.length>1&&s>bs){bs=s;best=i;bc=ch}}});
+  if(best<0)break;const b=boxes[best].slice().sort((p,q)=>p[bc]-q[bc]),m=b.length>>1;boxes.splice(best,1,b.slice(0,m),b.slice(m))}
+ const mean=b=>[0,1,2].map(ch=>Math.round(b.reduce((s,p)=>s+p[ch],0)/b.length));
+ let cent=boxes.map(mean);const passes=[];
+ for(let it=0;it<7;it++){const own=raw.map(p=>{let bi=0,bd=1e9;cent.forEach((q,i)=>{const d=(p.c[0]-q[0])**2+(p.c[1]-q[1])**2+(p.c[2]-q[2])**2;if(d<bd){bd=d;bi=i}});return bi});
+  passes.push({cent,own});cent=cent.map((q,i)=>{const b=raw.filter((_,j)=>own[j]==i).map(p=>p.c);return b.length?mean(b):q})}
+ return{raw,passes}}
+
+const cache={};
+async function ready(k){const d=D[k];if(cache[k])return cache[k];
+ const cands=await Promise.all(d.cands.map(load)),sheet=await load(d.sheet),P={};
+ for(const n in d.parts)P[n]=pixels(await load(d.parts[n]));
+ const raw=pixels(cands[d.pick-1]),pal=palette(raw),last=pal.passes[6],locked=grid();pal.raw.forEach((p,i)=>locked[p.y][p.x]=last.cent[last.own[i]]);
+ return cache[k]={d,cands,sheet,P,raw,pal,locked}}
+
+// ---- the steps: what runs, with which call
+const AI="#d9774f",LIB="#6ea8ee",CODE="#4fb39a",HAND="#d9b25a";
+const S=[];
+const step=(name,colour,tool,call,dur,title,say,draw,when)=>S.push({name,colour,tool,call,dur,title,say,draw,when});
+let A;   // the character being shown
+
+function wrap(text,x,y,width,size,lh,n){C.font=size+"px system-ui";const words=text.split(" ");let row="";const rows=[];
+ for(const w of words){if(C.measureText(row+w).width>width&&row){rows.push(row);row=""}row+=w+" "}rows.push(row);
+ rows.slice(0,n).forEach((r,i)=>T(r,x,y+i*lh,"#f4ecdf",size))}
+
+step("Words",AI,"RD Flow 64 (local AI image model)","python paint_draw.py 8 <name>",9,"A description becomes a drawing",
+"RD Flow 64 runs on the CPU. It starts from random noise and removes it step by step, steered by the written description, until a 64×64 figure with a transparent background is left. The dissolve illustrates the idea; it does not show the model’s real in-between steps.",t=>{
+ wrap(A.d.look.slice(0,Math.floor(t*130)),40,70,420,18,28,16);
+ const k=sm((t-2.5)/5),s=7;
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){const id=y*64+x,m=A.raw[y][x];if(rnd(id)<k){if(m)px(480+x*s,40+y*s,s,css(m))}else{const v=60+rnd(id+Math.floor(t*12)*91)*150|0;px(480+x*s,40+y*s,s,`rgba(${v},${v*.85|0},${v},${(1-k)*.55})`)}}
+});
+
+step("Choosing",HAND,"Claude, by eye","Read candidates.png",7,"One drawing becomes the master",
+"Several drawings are made from the same description. Claude looks at them and picks one for its face, clear limbs and pose. No program scores them. The wording asks every character for the same mid-stride pose with empty hands, so weapons and shields can be added later.",t=>{
+ const n=A.cands.length,per=n>8?6:4,w=Math.min(200,900/per),k=t<3.5?Math.floor(t*4)%n:A.d.pick-1;
+ A.cands.forEach((im,i)=>{const x=(960-per*w)/2+(i%per)*w,y=40+Math.floor(i/per)*(w+28);C.fillStyle=i==k?"#5a5378":"#332c49";C.fillRect(x+4,y,w-8,w-8);C.drawImage(im,x+4,y,w-8,w-8);
+  T(""+(i+1),x+10,y+18,"#b4a9bf",14);if(i==k){C.strokeStyle="#d9b25a";C.lineWidth=4;C.strokeRect(x+4,y,w-8,w-8)}});
+});
+
+step("Palette",LIB,"Pillow (image library)","Image.quantize(22, MEDIANCUT, kmeans=6)",10,"Locking the colours",
+"Every pixel is a point in colour space. Median cut keeps splitting the widest box of points until there are 22. K-means then gives each pixel to its nearest centre and moves each centre to the average of its pixels, over and over.",t=>{
+ const it=Math.min(6,Math.floor(t/1.3)),k=A.pal.passes[it],u=sm((t/1.3)%1*2);
+ const P=c=>[570+(c[0]-c[2])*.72,320-(c[1]*1.35-(c[0]+c[2])*.3)];
+ T("colour space: red ↔ blue across, green up",420,40);
+ A.pal.raw.forEach((p,i)=>{const a=P(p.c),b=P(k.cent[k.own[i]]),m=it>0||t>.6?u*.55:0;ring([a[0]+(b[0]-a[0])*m,a[1]+(b[1]-a[1])*m],3,css(p.c),true)});
+ k.cent.forEach(q=>{ring(P(q),8,css(q),true);ring(P(q),9,"#fff")});
+ const g=grid();A.pal.raw.forEach((p,i)=>g[p.y][p.x]=k.cent[k.own[i]]);drawGrid(g,40,50,5.5);
+ T(`k-means pass ${it+1} of 7`,40,440,"#d9b25a",22);k.cent.forEach((q,i)=>px(40+(i%22)*40,480,34,css(q)));
+});
+
+const BONES=[["hip_n","knee_n"],["knee_n","ankle_n"],["hip_f","knee_f"],["knee_f","ankle_f"],["sh_n","el_n"],["el_n","hand_n"],["sh_f","el_f"],["el_f","hand_f"],["neck","hip"],["neck","sh_n"],["neck","sh_f"],["hip","hip_n"],["hip","hip_f"]];
+const JOINTS=["neck","hip","sh_n","el_n","hand_n","sh_f","el_f","hand_f","hip_n","knee_n","ankle_n","hip_f","knee_f","ankle_f"];
+step("Marking",HAND,"Claude, by hand","paint_chars.py: joints and outlines",10,"Marking joints and outlines",
+"Claude reads the master against a numbered grid and writes down fourteen joints. Arms and legs are cut from the joints alone. Shapes the joints cannot give (head, loose hair, shoulder guard, cape, coat or robe) get a hand-written outline.",t=>{
+ const s=8,ox=224,oy=14,at=p=>[ox+(p[0]+.5)*s,oy+(p[1]+.5)*s],J=A.d.J,n=Math.floor(t*3.2);
+ C.fillStyle="#484858";C.fillRect(ox,oy,512,512);drawGrid(A.locked,ox,oy,s);
+ C.fillStyle="#17142166";C.fillRect(ox,oy,512,512);
+ BONES.forEach(([a,b])=>{if(JOINTS.indexOf(a)<n&&JOINTS.indexOf(b)<n)line(at(J[a]),at(J[b]),"#f4ecdf",3)});
+ JOINTS.slice(0,n).forEach((j,i)=>ring(at(J[j]),6,i==Math.min(n,14)-1?"#ff6b6b":"#d9b25a",true));
+ if(n<=14&&n>0){const j=JOINTS[n-1];T(`${j}  (${J[j]})`,ox+520,60,"#d9b25a",20)}
+ const names=Object.keys(A.d.outlines),m=Math.floor((t-5)*2);
+ names.slice(0,Math.max(0,m)).forEach((nm,i)=>{path(A.d.outlines[nm].map(at),["#ff6b6b","#4fb39a","#6ea8ee","#d9774f","#c08ae0","#e0d45a"][i%6],2);T(nm,30,60+i*28,["#ff6b6b","#4fb39a","#6ea8ee","#d9774f","#c08ae0","#e0d45a"][i%6],18)});
+});
+
+const OFF={tail:[-11,-3],head:[0,-5],pauld:[-14,-2],uarm_n:[-15,1],farm_n:[-16,5],uarm_f:[14,0],farm_f:[16,3],cape:[-22,7],cape2:[19,10],skirt:[0,5],thigh_n:[-5,9],shin_n:[-9,11],foot_n:[-12,12],thigh_f:[6,9],shin_f:[10,11],foot_f:[13,12],torso:[0,0]};
+step("Cutting",CODE,"paint_rig.py (project script)","paint_rig.cut()",9,"Cutting into parts",
+"Each outline claims the pixels inside it, first come first served; what nobody claims is the torso. Dark pixels on a part’s edge are removed, because outlines are redrawn later. Then each part is checked for separate pieces, and a stray goes to the nearest part whose colours match it (hair left with the chest goes back to the head). A run of 1–8 pixels on a border moves over too, when its colour carries on in the neighbouring part more than in its own. A part that small, or a lone pixel sticking out of one, joins what it touches. The code draws weapons, shields, capes and legs itself.",t=>{
+ const names=Object.keys(A.P).filter(n=>n!="torso").concat("torso"),n=Math.floor(t*3.5),apart=sm((t-5)/2),s=8-2.4*apart,ox=224+(330-224)*apart,oy=14+40*apart;
+ names.forEach((nm,i)=>{const o=OFF[nm]||[0,0];C.globalAlpha=i<n||t>4.6?1:.18;drawGrid(A.P[nm],ox+o[0]*s*apart,oy+o[1]*s*apart,s);C.globalAlpha=1});
+ if(n<names.length&&!apart)T(names[n],780,120,"#d9b25a",30);
+});
+
+step("Filling",CODE,"paint_rig.py (project script)","paint_rig.cut(): nearest-pixel fill",7,"Painting what was hidden",
+"The drawing never showed the body behind the arm. Each missing pixel there copies the nearest visible torso pixel, preferring its own row, so a swinging arm leaves no hole.",t=>{
+ const s=12,ox=480-32*s,oy=-110,F=A.d.filled,want=new Set(F.map(p=>p[1]*64+p[0])),g=A.P.torso.map((r,y)=>r.map((c,x)=>want.has(y*64+x)?null:c));
+ const order=F.slice().sort((a,b)=>a[1]-b[1]||a[0]-b[0]),n=Math.floor(cl((t-1)/4.5)*order.length);
+ order.slice(0,n).forEach(([x,y])=>g[y][x]=A.P.torso[y][x]);drawGrid(g,ox,oy,s);
+ order.slice(n).forEach(([x,y])=>{C.strokeStyle="#8a809c";C.lineWidth=1;C.strokeRect(ox+x*s+2,oy+y*s+2,s-4,s-4)});
+ T(`${n} of ${order.length} hidden pixels filled`,480,510,"#d9b25a",22,"center");
+});
+
+function turned(src,scale,ang,ox,oy,s,cx,cy){const W=44;for(let y=0;y<W;y++)for(let x=0;x<W;x++){const dx=x+.5-W/2,dy=y+.5-W/2,c=Math.cos(-ang),n=Math.sin(-ang),
+ i=Math.floor((dx*c-dy*n+cx)*scale),j=Math.floor((dx*n+dy*c+cy)*scale);
+ if(i>=0&&j>=0&&j<src.length&&i<src.length&&src[j][i])px(ox+x*s,oy+y*s,s,css(src[j][i]))}}
+step("Enlarging",CODE,"paint_rigby.py (project script)","epx() three times → <name>.atlas",9,"Turning pixels without shredding them",
+"Rotating small art drops and doubles pixels. So every part is first enlarged three times with EPX: a pixel splits into four, and a corner takes its neighbours’ colour where two of them agree, which rounds staircases. Rigby then turns the large copy and takes the nearest pixel, with no blending.",t=>{
+ if(!A.head){const h=grid();for(const n of["head","tail"])(A.P[n]||[]).forEach((r,y)=>r.forEach((p,x)=>{if(p)h[y][x]=p}));let a=h;A.head=[h];for(let i=0;i<3;i++){a=epx(a);A.head.push(a)}}
+ const lv=Math.min(3,Math.floor(t/1.4)),g=A.head[lv],f=1<<lv,s=16/f,cx=A.d.J.neck[0]-2,cy=A.d.J.neck[1]-9;
+ for(let y=0;y<24*f;y++)for(let x=0;x<24*f;x++){const Y=y+(cy-12)*f,X=x+(cx-12)*f,p=g[Y]&&g[Y][X];if(p)px(20+x*s,30+y*s,s,css(p))}
+ T(["original","EPX ×2","EPX ×4","EPX ×8"][lv],30,460,"#d9b25a",24);
+ if(t>4.6){const a=Math.sin((t-4.6)*1.3)*.9;T("turn the original",420,60);T("turn the 8× copy",700,60);
+  turned(A.head[0],1,a,400,90,6,cx,cy);turned(A.head[3],8,a,690,90,6,cx,cy)}
+});
+
+const frameAt=(t,rate)=>Math.floor(t/rate)%A.d.frames.length;
+// a frame is stored trimmed: [x, y, w, h, dx, dy], put back where it sat in its 200x104 cell
+function blit(G,im,c,x,y,kx,ky=kx){if(c&&c[2])G.drawImage(im,c[0],c[1],c[2],c[3],x+c[4]*kx,y+c[5]*ky,c[2]*kx,c[3]*ky)}
+function sprite(row,f,x,y,k,alpha=1){C.globalAlpha=alpha;blit(C,A.sheet,A.d.cells[row][f],x,y,k);C.globalAlpha=1}
+function skel(f,X,Y,k){const s=A.d.frames[f].s,P=p=>[X+p[0]*k,Y+p[1]*k],bone=(a,b,col,w)=>line(P(s[a]),P(s[b]),col,w);
+ for(const[n,col]of[["f","#8a7fb5"],["n","#4fb39a"]]){bone("hip_"+n,"knee_"+n,col,5);bone("knee_"+n,"ankle_"+n,col,4);bone("sh_"+n,"el_"+n,col,4);bone("el_"+n,"hand_"+n,col,3)}
+ bone("hip","waist","#d9b25a",6);bone("waist","neck","#d9b25a",6);for(const j in s)ring(P(s[j]),4,"#f4ecdf",true);line(P(A.d.frames[f].hilt),P(A.d.frames[f].tip),"#dfe6ee",3)}
+
+let drag=null;
+step("Rigging",LIB,"Rigby2D (2D animation tool)","bones, meshes and IK in <name>.rigby",12,"Bones, and legs that solve themselves",
+"Rigby holds a skeleton with a picture on every bone. Only each foot is placed; the knee is worked out: a circle of thigh length around the hip and one of shin length around the foot cross in two places, and the forward one wins. Drag the foot to try it.",t=>{
+ const k=4.6,f=0;sprite(1,f,40,10,k,.5);skel(f,40,10,k);
+ const hip=[700,130],a=A.d.thigh*13,b=A.d.shin*13,goal=drag||[700+Math.sin(t*1.5)*110,420-Math.max(0,Math.cos(t*1.5))*90];
+ let dx=goal[0]-hip[0],dy=goal[1]-hip[1],dist=Math.hypot(dx,dy)||.01,ux=dx/dist,uy=dy/dist,r=Math.min(Math.max(dist,Math.abs(a-b)+1),(a+b)*.999),
+  m=(a*a-b*b+r*r)/(2*r),h=Math.sqrt(Math.max(0,a*a-m*m));
+ const J=[1,-1].map(s=>[hip[0]+ux*m-uy*h*s,hip[1]+uy*m+ux*h*s]),knee=J[0][0]>J[1][0]?J[0]:J[1],other=knee==J[0]?J[1]:J[0],foot=[hip[0]+ux*r,hip[1]+uy*r];
+ ring(hip,a,"#4fb39a55");ring(foot,b,"#6ea8ee55");C.setLineDash([6,6]);line(hip,other,"#8a809c");line(other,foot,"#8a809c");C.setLineDash([]);
+ line(hip,knee,"#4fb39a",16);line(knee,foot,"#6ea8ee",12);for(const p of[hip,knee,foot])ring(p,8,"#f4ecdf",true);
+ T("hip",hip[0]+14,hip[1],"#f4ecdf");T("knee (chosen)",knee[0]+16,knee[1],"#f4ecdf");T("foot (placed)",foot[0]+16,foot[1]+6,"#f4ecdf");
+});
+
+step("Keys",CODE,"paint_motion.py → Rigby2D keys","Moves(character).clips()",11,"Key poses, easing and lag",
+"Each action is a short list of poses with a time between each, chosen by fighting style. The script writes them into Rigby as keys with matching curves: snap leaves fast and settles, slow creeps then speeds up. The head and off arm trail a few frames behind.",t=>{
+ const n=A.d.frames.length,f=frameAt(t,.1),k=4.4;sprite(1,f,40,-60,k,.45);skel(f,40,-60,k);line([40,-60+100*k],[920,-60+100*k],"#3a3252");line([40+155*k,270],[40+155*k,380],"#d9774f",4);T("enemy",40+155*k,260,"#d9774f",15,"center");
+ const X=i=>60+i/(n-1)*840,xs=A.d.frames.map(q=>q.x),lo=Math.min(...xs),hi=Math.max(...xs),Y=v=>515-(v-lo)/(hi-lo||1)*85;
+ C.beginPath();xs.forEach((v,i)=>C[i?"lineTo":"moveTo"](X(i),Y(v)));C.strokeStyle="#6ea8ee";C.lineWidth=3;C.stroke();
+ A.d.keys.forEach(k=>ring([X(k),Y(xs[k])],4,"#d9b25a",true));line([X(f),420],[X(f),525],"#fff",1);
+ T("distance travelled · dots are key poses",60,415);T(`${A.d.style} · frame ${f+1} / ${n}`,60,40,"#d9b25a",20);
+});
+
+let chain=null,pts,cf=-1;
+function makeChain(rest,ground){let p=null,q;return a=>{
+ if(!p){p=[a];for(const o of rest){const l=p[p.length-1];p.push([l[0]+o[0],l[1]+o[1]])}q=p.slice()}
+ const n=[a];for(let i=1;i<p.length;i++){const o=rest[i-1],l=n[i-1];let x=p[i][0]+(p[i][0]-q[i][0])*.62,y=p[i][1]+(p[i][1]-q[i][1])*.62+.9;
+  x+=(l[0]+o[0]-x)*.16;y+=(l[1]+o[1]-y)*.16;const dx=x-l[0],dy=y-l[1],d=Math.hypot(dx,dy)||1,L=Math.hypot(...o);
+  n.push([Math.max(11,Math.min(l[0]+dx/d*L,a[0]+1)),Math.min(l[1]+dy/d*L,ground-2)])}q=p;p=n;return n}}
+step("Cloth",CODE,"paint_motion.py, keyed into Rigby2D","Chain.step(anchor) → cape1–cape4 keys",12,"The cape is simulated",
+"The cape is a string of points under the shoulder. Each step a point keeps some of its last movement, is pulled down by weight and toward its resting shape, then is moved back to the right distance from the point above. Nobody animates it: the dash does.",t=>{
+ const n=A.d.frames.length,f=Math.floor(t/.08)%n;
+ if(f!=cf){if(!chain||f<cf){chain=makeChain(A.d.cape,A.d.ground);for(let i=0;i<30;i++)pts=chain(A.d.frames[0].a);cf=0}while(cf<=f){pts=chain(A.d.frames[cf].a);cf++}cf=f}
+ const k=5.6,X=-30,Y=-90,P=p=>[X+p[0]*k,Y+p[1]*k];sprite(1,f,X,Y,k,.7);
+ pts.forEach((p,i)=>{if(i)line(P(pts[i-1]),P(p),"#fff",3);ring(P(p),7,i?"#fff":"#ff6b6b",true)});T("anchor",40,40,"#ff6b6b")
+},d=>d.cape);
+
+const LAYERS=[["cape",["cape","cape2"]],["loose hair",["tail"]],["far arm",["uarm_f","farm_f"]],["far leg",["thigh_f","shin_f","foot_f"]],["near leg",["thigh_n","shin_n","foot_n"]],["coat or robe",["skirt"]],["torso",["torso"]],["head",["head"]],["near arm",["uarm_n","farm_n","pauld"]]];
+step("Layers",LIB,"Rigby2D (2D animation tool)","slots, back to front",10,"Back to front, one outline each",
+"Parts are stacked in a fixed order, so limbs never swap places. Each part has a one-pixel ring of dark ink painted round it before it goes into Rigby; that ring keeps the near leg readable against the far one. For legs, the thigh is drawn in the trouser colour, each shin is its own master art unrolled straight, and the boot is redrawn with a level sole.",t=>{
+ const G=LAYERS.filter(([,ps])=>ps.some(p=>A.P[p])),n=Math.min(G.length,1+Math.floor(t/.9)),s=8,ox=140,oy=14,o=grid(),ink=[34,28,51];
+ G.slice(0,n).forEach(([,ps],gi)=>{const g=grid();ps.forEach(p=>(A.P[p]||[]).forEach((r,y)=>r.forEach((q,x)=>{if(q)g[y][x]=q})));
+  for(let y=0;y<64;y++)for(let x=0;x<64;x++)if(!g[y][x]&&(g[y-1]?.[x]||g[y+1]?.[x]||g[y][x-1]||g[y][x+1]))o[y][x]=gi==n-1&&(t%.9)<.45?[255,255,255]:ink;
+  g.forEach((r,y)=>r.forEach((q,x)=>{if(q)o[y][x]=q}))});
+ C.fillStyle="#6a6880";C.fillRect(ox,oy,512,512);drawGrid(o,ox,oy,s);
+ G.forEach(([nm],i)=>T((i<n?"● ":"○ ")+nm,720,90+i*42,i==n-1?"#d9b25a":i<n?"#f4ecdf":"#6a5f86",22))
+});
+
+step("Effects",CODE,"cast2/anim.py (project script)","anim.apply_fx()",10,"Hits, streaks and spells",
+"Each key pose can name effects. After Rigby has drawn a frame they are painted over it: smears along the weapon’s path, afterimages, speed lines, sparks, bolts and arrows. First, a patch of 8 pixels or fewer that an outline has walled off is joined to the shape across the line.",t=>{
+ const list=A.d.frames.map((f,i)=>[i,f.fx]).filter(x=>x[1].length),k=list[Math.floor(t/.5)%list.length];
+ C.fillStyle="#484858";C.fillRect(80,20,800,416);sprite(1,Math.min(k[0],A.d.counts[1]-1),80,20,4);
+ T(`attack frame ${k[0]+1}`,100,50,"#f4ecdf");T(k[1].join(" + "),480,490,"#d9b25a",26,"center");
+});
+
+step("Sheet",CODE,"paint_rigby.py (project script)","save_sheet() → <name>_rigby_sheet.png",14,"The spritesheet",
+"Every frame goes into a 200×104 cell, one row per action, read left to right at 40 ms a frame.",t=>{
+ const r=Math.floor(t/2.3)%6,n=A.d.counts[r],f=Math.floor(t/.04)%n,max=Math.max(...A.d.counts);
+ C.fillStyle="#484858";C.fillRect(180,20,600,312);sprite(r,f,180,20,3);T(`${ROWS[r]} · frame ${f+1}/${n}`,200,48,"#f4ecdf");
+ const w=840/max,shown=Math.floor(cl(t/6)*max);
+ A.d.counts.forEach((m,j)=>{T(ROWS[j],20,362+j*30,j==r?"#d9b25a":"#8a809c",14);
+  for(let i=0;i<m;i++){const x=90+i*w,y=346+j*30;C.fillStyle=j==r&&i==f?"#d9b25a":"#332c49";C.fillRect(x,y,w-1,24);const c=A.d.cells[j][i];if(i<shown&&i%4==0&&c[2]){const z=Math.min(30/c[2],26/c[3]);C.drawImage(A.sheet,c[0],c[1],c[2],c[3],x,y+12-c[3]*z/2,c[2]*z,c[3]*z)}}})
+});
+
+step("Capsule option",CODE,"kiln_cast.py on kiln_v2","python -B kiln_cast.py <out_dir> <name>",12,"The same character with a Kiln capsule body",
+"An alternative for comparison; the painted sheet is still the one in use. kiln_v2 draws the body as lit 3D capsules on the Rigby template motions, and the painter keeps the head, weapon and effects. Left: painted. Right: capsule. Idle, then the attack.",t=>{
+ const k=A.d.capsule,u=t%6,r=u<2.5?0:1,tt=r?u-2.5:u;
+ C.fillStyle="#484858";C.fillRect(10,60,465,420);C.fillRect(485,60,465,420);
+ T("painted (in use)",30,44,"#d9b25a");T("Kiln capsule body",505,44,"#4fb39a");T(ROWS[r],30,510,"#8a809c",14);
+ const f=Math.floor(tt/.04)%A.d.counts[r];
+ C.save();C.beginPath();C.rect(10,60,465,420);C.clip();sprite(r,f,-70,110,3);C.restore();
+ const g=Math.floor(tt/.04)%k.counts[r],i=(r?k.counts[0]:0)+g,z=Math.max(1,Math.floor(Math.min(455/k.w,400/k.h)));
+ if(A.cap)C.drawImage(A.cap,i%k.cols*k.w,Math.floor(i/k.cols)*k.h,k.w,k.h,485+Math.round((465-k.w*z)/2),60+Math.round((420-k.h*z)/2),k.w*z,k.h*z);
+ else if(!A.capWait){A.capWait=1;const a=A;load(k.img).then(im=>a.cap=im)}
+},d=>!!d.capsule);
+
+// ---- tabs, steps, clock (animations play at 75% speed)
+let who=-1,cur=0,t=0,row=1,playing=!matchMedia("(prefers-reduced-motion: reduce)").matches,last;
+const q=new URLSearchParams(location.hash.slice(1));
+const button=(into,label,on)=>{const b=document.createElement("button");b.textContent=label;b.onclick=on;into.append(b);return b};
+const tabs=[button(tabs_(),"Whole cast",()=>show(-1))];
+function tabs_(){return document.getElementById("tabs")}
+tabs[0].style.justifyContent="center";
+const thumbs=D.map((d,k)=>{const b=button(tabs_(),"",()=>show(k));b.role="tab";const cv=document.createElement("canvas");cv.width=cv.height=64;b.append(cv,d.name);tabs.push(b);
+ load(d.cands[d.pick-1]).then(im=>cv.getContext("2d").drawImage(im,0,0));return b});
+const rb=ROWS.map((n,i)=>button(rows,n,()=>{row=i;t=0;rb.forEach((b,j)=>b.setAttribute("aria-current",j==i))}));rb[1].setAttribute("aria-current",true);
+S.forEach((s,i)=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${i+1}. ${s.name}</td><td style="color:${s.colour}">${s.tool}</td><td><code></code></td>`;tr.querySelector("code").textContent=s.call;
+ tr.onclick=()=>{cur=i;show(who<0?lastWho:who,true)};steps.append(tr)});
+const nb=S.map((s,i)=>button(nav,(i+1)+". "+s.name,()=>go(i)));
+const pb=button(nav,"",()=>{playing=!playing;label()});
+function label(){pb.textContent=playing?"❚❚ pause":"▶ play"}
+function go(i,dir=1){cur=(i+S.length)%S.length;while(S[cur].when&&!S[cur].when(D[who]))cur=(cur+dir+S.length)%S.length;
+ const s=S[cur];t=playing?0:s.dur*.8;cf=-1;chain=null;drag=null;let n=0;nb.forEach((b,j)=>{b.setAttribute("aria-current",j==cur);b.hidden=!!(S[j].when&&!S[j].when(D[who]));if(!b.hidden)b.textContent=(++n)+". "+S[j].name});
+ tool.style.setProperty("--a",s.colour);tname.textContent=s.tool;tcall.textContent=s.call.replaceAll("<name>",s.name=="Words"?D[who].folder:D[who].key);head.textContent=s.title;say.textContent=s.say}
+let lastWho=0;
+async function show(k,keepStep){
+ if(k>=0){const a=await ready(k);A=a;lastWho=k}
+ who=k;t=0;tabs.forEach((b,j)=>b.setAttribute("aria-current",j==k+1));cast.hidden=k>=0;one.hidden=k<0;
+ if(k>=0){const d=D[k];document.getElementById("who").textContent=`${d.name}, ${d.role}`;go(keepStep?cur:0)}}
+c.onpointerdown=c.onpointermove=e=>{if(S[cur].name=="Rigging"&&e.buttons){const r=c.getBoundingClientRect();drag=[(e.clientX-r.left)*960/r.width,(e.clientY-r.top)*540/r.height]}};
+
+// ---- whole cast
+const COLS=3,CW=320,CH=200;
+const gv=document.getElementById("grid"),G=gv.getContext("2d");gv.height=Math.ceil(D.length/COLS)*CH;
+const sheets=D.map(()=>null);D.forEach((d,k)=>load(d.sheet).then(im=>sheets[k]=im));
+gv.onclick=e=>{const r=gv.getBoundingClientRect(),k=Math.floor((e.clientX-r.left)/r.width*COLS)+COLS*Math.floor((e.clientY-r.top)/r.height*gv.height/CH);if(k<D.length)show(k)};
+function drawCast(){G.imageSmoothingEnabled=false;G.clearRect(0,0,gv.width,gv.height);
+ D.forEach((d,k)=>{const x=(k%COLS)*CW,y=Math.floor(k/COLS)*CH,n=d.counts[row],f=Math.min(n-1,Math.floor(t/.04)%(n+(row?15:0)));
+  if(sheets[k])blit(G,sheets[k],d.cells[row][f],x,y+28-4*1.6,1.6);
+  G.fillStyle="#f4ecdf";G.font="15px Georgia,serif";G.fillText(d.name,x+12,y+20);G.fillStyle="#8a809c";G.font="13px system-ui";G.fillText(d.role,x+22+d.name.length*8.5,y+20);
+  G.strokeStyle="#3a3252";G.strokeRect(x+.5,y+.5,CW-1,CH-1)})}
+
+function tick(now){const dt=.75*Math.min(.1,(now-(last||now))/1000);last=now;if(playing)t+=dt;
+ if(who<0)drawCast();else{if(playing&&t>S[cur].dur&&!drag)go(cur+1);C.imageSmoothingEnabled=false;C.clearRect(0,0,960,540);S[cur].draw(t);line([0,538],[960*cl(t/S[cur].dur),538],"#d9b25a",4)}
+ requestAnimationFrame(tick)}
+(async()=>{label();const k=D.findIndex(d=>d.key==q.get("c"));cur=+q.get("s")||0;await show(k,true);
+ if(q.has("t")){t=+q.get("t");playing=false;label()}requestAnimationFrame(tick)})();
+</script></body></html>

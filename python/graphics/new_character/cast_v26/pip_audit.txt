@@ -1,0 +1,6 @@
+pip         Idle           clean  (max move 0.7)
+pip         Normal attack  backward 1  (max move 2.1)  [f17:lf]
+pip         Critical       backward 2  (max move 16.4)  [f2:an, f4:an]
+pip         Dodge          backward 1  (max move 24.1)  [f11:lf]
+pip         Hurt           clean  (max move 8.3)
+pip         Death          pieces 1, backward 1  (max move 13.6)  [f11:piece, f9:lf]

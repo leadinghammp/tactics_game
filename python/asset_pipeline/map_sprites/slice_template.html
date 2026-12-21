@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fire and Wind vertical slice</title>
+<meta name="claude:search" content="A vertical slice of a pixel-art tactics RPG: a campaign map with a blue army facing a red army, a unit walking out to clash with an enemy, and a side-view battle between two characters with a combat forecast. Below are the class roster of map sprites, faction and skin-tone recolours, walk cycles, the weapon pentagon, terrain and campaign figures. Resembles a Fire Emblem style strategy game showcase.">
+<style>
+:root{color-scheme:dark;--bg:#141b16;--band:#1b2620;--card:#22302a;--line:#34463c;--ink:#eee6d4;--dim:#b9b29f;--blue:#5c98ff;--red:#ff5a48;--gold:#e7be5e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI","Trebuchet MS",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px)}
+.band:nth-of-type(even){background:var(--band)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,5vw,52px)/1.05 Georgia,"Palatino Linotype",serif;margin:0 0 6px}
+h2{font:700 clamp(24px,3vw,34px)/1.1 Georgia,"Palatino Linotype",serif;margin:0 0 6px}
+h3{font-size:17px;margin:0 0 6px}
+p{max-width:70ch;margin:0 0 12px;color:var(--dim)}
+canvas,.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between;margin-bottom:16px}
+.tag{color:var(--dim)}
+.tag b{color:var(--gold);font-weight:600}
+.stage{display:grid;grid-template-columns:minmax(0,3fr) minmax(240px,1fr);gap:16px}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.mapbox{position:relative;border:2px solid var(--line);border-radius:6px;overflow:hidden;background:#0c120e}
+#map{width:100%;height:auto;cursor:crosshair}
+#tip{position:absolute;pointer-events:none;background:#0c120ee6;border:1px solid var(--line);border-radius:4px;padding:6px 9px;font-size:14px;line-height:1.35;display:none;max-width:240px}
+#phase{position:absolute;left:12px;top:10px;font:700 15px Georgia,serif;padding:4px 10px;border-radius:4px;background:#0c120ecc;color:var(--blue)}
+.side{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px}
+.unit{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}
+.unit img,.unit canvas{width:96px;height:auto;border-radius:4px;background:#0c120e}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px;text-align:center}
+.stat div{background:#0000002e;border-radius:4px;padding:4px 0}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:13px;color:var(--dim)}
+.blue{color:var(--blue)}.red{color:var(--red)}
+.keys{font-size:14px;color:var(--dim);margin:0}
+.fight{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:center}
+@media(max-width:860px){.fight{grid-template-columns:minmax(0,1fr)}}
+#battle{width:100%;height:auto;border-radius:6px;border:2px solid var(--line)}
+.fc{text-align:center}
+.fc img{width:100%;max-width:216px;margin:0 auto 8px;border-radius:4px;display:block}
+.hp{height:10px;background:#0006;border-radius:5px;overflow:hidden;margin:6px 0}
+.hp i{display:block;height:100%;background:#7ed27a;transition:width .25s}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+#clash{width:min(100%,480px);height:auto;border-radius:6px;border:2px solid var(--line)}
+.scroll{overflow-x:auto}
+.armies img{height:96px;max-width:none}
+.armies h3{margin-top:12px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+th{color:var(--dim);font-weight:600}
+.grid6 td img{width:72px;height:72px;min-width:72px;max-width:none}
+.grid6 td,.grid6 th{text-align:center}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:center}
+.rc canvas{width:64px;height:64px;background:#5a8250;border-radius:3px}
+.rc b{display:block;line-height:1.2;overflow-wrap:anywhere}
+.rc span{font-size:13px;color:var(--dim);display:block}
+.group{margin:18px 0 8px;font-weight:600}
+#walks{width:min(100%,520px);height:auto;background:#5a8250;border-radius:6px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:12px 0 24px}
+.figs div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.figs b{display:block;font:700 34px/1.1 Georgia,serif;color:var(--gold)}
+.figs span{font-size:14px;color:var(--dim)}
+.rules{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px}
+@media(max-width:860px){.rules{grid-template-columns:minmax(0,1fr)}}
+#penta{width:100%;max-width:380px;height:auto}
+ol{padding-left:20px;margin:0}
+ol li{margin-bottom:4px}
+ol li b{color:var(--gold)}
+.on{color:var(--gold)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>Fire &amp; Wind</h1><div class="tag">Vertical slice · Act 1 · <b id="mapname">map</b></div></div>
+    <div class="tag">Objective: <b id="objective">Defeat or drive off every enemy.</b></div>
+  </div>
+  <div class="stage">
+    <div class="mapbox"><canvas id="map"></canvas><div id="phase">Player phase · Turn 1</div><div id="tip"></div></div>
+    <div class="side">
+      <div class="card" id="sel"></div>
+      <div class="card" id="cell"><h3>Terrain</h3><p class="keys">Point at a tile.</p></div>
+      <div class="card"><p class="keys">The Cavalier walks out, shows the forecast and clashes until the attack is confirmed: blows are traded and blocked, nobody is hurt. Click any unit to see how far it moves (blue) and strikes (red); point at a tile for its terrain.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>The battle: Leif against Darius</h2>
+  <p>After the clash is confirmed the fight plays in the side view: Leif of House Arden strikes, Darius of House Corve counters and misses. The numbers are the game's own forecast for these two at levels 5 and 6 with iron swords. The backdrop is a stand-in; battle backgrounds are still to be made.</p>
+  <div class="fight">
+    <div class="card fc" id="fl"></div>
+    <canvas id="battle"></canvas>
+    <div class="card fc" id="fr"></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>The clash before the battle</h2>
+    <p>While the player decides whether to attack, the two map sprites trade blows on the map: windup, slash and follow-through against block and parry. It loops until the attack is confirmed or cancelled, so nobody takes damage here. With battle animations off, the map shows a short hurt flinch instead.</p>
+    <canvas id="clash"></canvas>
+  </div>
+  <div>
+    <h2>Walking in four directions</h2>
+    <p>Each class has an idle with a blink, a four-frame walk in four directions and six clash poses, on the tiles' own 32 px grid. The side views are turned 55 degrees toward the viewer, not shown in profile.</p>
+    <canvas id="walks"></canvas>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap armies">
+  <h2>Any class in any army's colours</h2>
+  <p>recolour.py swaps a class's cloth and trim for a faction's and its skin for one of four tones. Hair, leather, metal, eyes and outlines stay the same, so a recoloured unit keeps its design and shading. Below, the whole cast in the blue and red armies, then one soldier in every faction and skin tone.</p>
+  <h3 class="blue">Blue army</h3>
+  <div class="scroll"><img class="px" id="armyblue" alt="All 29 classes in blue"></div>
+  <h3 class="red">Red army</h3>
+  <div class="scroll"><img class="px" id="armyred" alt="All 29 classes in red"></div>
+  <h3>Soldier by faction and skin tone</h3>
+  <div class="scroll"><table class="grid6" id="grid6"></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Map sprites for every class</h2>
+  <p>Nine player classes, eleven enemy types and nine civilians, each in its own colours. Point at a card to see it walk.</p>
+  <div id="roster"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>The rules on one page</h2>
+  <div class="figs" id="figs"></div>
+  <div class="rules">
+    <div>
+      <h3>Weapon pentagon</h3>
+      <p>Each melee weapon beats the next two round the ring: +15 hit and one damage tier. Bows, tomes and staves stand outside it, governed by range and the four elements.</p>
+      <svg id="penta" viewBox="0 0 380 360" role="img" aria-label="Weapon pentagon"></svg>
+      <h3 style="margin-top:16px">Objectives</h3>
+      <ol id="obj"></ol>
+    </div>
+    <div>
+      <h3>Terrain</h3>
+      <p>Move cost on foot and mounted, damage reduction and avoid. <span class="on">Gold</span> rows are on this map.</p>
+      <table class="stack" id="terr"><thead><tr><th>Terrain</th><th>Foot</th><th>Mounted</th><th>Defence</th><th>Avoid</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</div></section>
+
+<script>
+{
+const D = /*DATA*/null;
+const T = 32, NO = 999;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
+const RANGE = {bow:[2,2], tome:[1,2], staff:[1,1], none:[0,0]};
+const rangeOf = w => RANGE[w] || [1,1];
+
+const main = async () => {
+  const img = {};
+  await Promise.all(Object.entries(D.sheets).map(async ([k, s]) => { img[k] = await load(s.src); }));
+  const bg = await load(D.map.src);
+  $("mapname").textContent = D.map.title;
+
+  // ---------------------------------------------------------------- map
+  const cv = $("map"), g = cv.getContext("2d");
+  cv.width = D.map.w * T; cv.height = D.map.h * T;
+  const units = D.units.map((u, i) => ({...u, px: u.x, py: u.y, home: [u.x, u.y], facing: "down", anim: "idle",
+                                         frame: 0, blink: (i * 977) % 4200}));
+  const at = (x, y) => units.find(u => u.x === x && u.y === y);
+  const cost = (x, y, u) => { const t = D.terrain[D.map.grid[y][x]]; return u.key === "rider" ? t.mount : t.foot; };
+  const reach = u => {
+    const best = new Map([[u.x + "," + u.y, 0]]), prev = new Map(), q = [[u.x, u.y]];
+    while (q.length) {
+      const [x, y] = q.shift(), c0 = best.get(x + "," + y);
+      for (const [nx, ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]) {
+        if (nx < 0 || ny < 0 || nx >= D.map.w || ny >= D.map.h) continue;
+        const o = at(nx, ny); if (o && o.team !== u.team) continue;
+        const c = c0 + cost(nx, ny, u), k = nx + "," + ny;
+        if (c <= u.move && c < (best.get(k) ?? 1e9)) { best.set(k, c); prev.set(k, [x, y]); q.push([nx, ny]); }
+      }
+    }
+    const move = [...best.keys()].filter(k => { const [x, y] = k.split(",").map(Number); const o = at(x, y); return !o || o === u; });
+    const [lo, hi] = rangeOf(u.weapon), hit = new Set();
+    if (hi) for (const k of move) {
+      const [x, y] = k.split(",").map(Number);
+      for (let dy = -hi; dy <= hi; dy++) for (let dx = -hi; dx <= hi; dx++) {
+        const d = Math.abs(dx) + Math.abs(dy), kk = (x + dx) + "," + (y + dy);
+        if (d >= lo && d <= hi && x + dx >= 0 && y + dy >= 0 && x + dx < D.map.w && y + dy < D.map.h && !move.includes(kk)) hit.add(kk);
+      }
+    }
+    return {move: new Set(move), hit, best, prev};
+  };
+  const path = (r, x, y) => { const out = [[x, y]]; let k = x + "," + y; while (r.prev.has(k)) { const p = r.prev.get(k); out.unshift(p); k = p.join(","); } return out; };
+  const faceTo = (a, b) => Math.abs(b[0]-a[0]) > Math.abs(b[1]-a[1]) ? (b[0] > a[0] ? "right" : "left") : (b[1] > a[1] ? "down" : "up");
+
+  let sel = units[0], shown = reach(sel), hover = null, paused = 0;
+  const leif = units[0];
+  // the demo: the Cavalier walks to the nearest foe it can reach, clashes, walks back
+  const plan = () => {
+    const r = reach(leif); let best = null;
+    for (const f of units.filter(u => u.team === "red"))
+      for (const [nx, ny] of [[f.x+1,f.y],[f.x-1,f.y],[f.x,f.y+1],[f.x,f.y-1]]) {
+        const k = nx + "," + ny;
+        if (r.move.has(k) && (!best || r.best.get(k) < best.c)) best = {c: r.best.get(k), foe: f, to: [nx, ny]};
+      }
+    return best && {foe: best.foe, route: path(r, ...best.to)};
+  };
+  const job = plan();
+  let phase = "pick", t0 = performance.now(), step = 0;
+
+  const showSel = u => {
+    const face = u.face ? `<img src="${u.face}" alt="">` : `<canvas id="selc" width="32" height="32"></canvas>`;
+    $("sel").innerHTML = `<div class="unit">${face}<div><h3 class="${u.team === "blue" ? "blue" : "red"}">${esc(u.name)}</h3>
+      <div class="keys">${esc(u.cls)} · ${esc(u.weapon || "no weapon")}</div></div></div>
+      <div class="stat"><div><b>${u.hp}</b><span>HP</span></div><div><b>${u.move}</b><span>Move</span></div><div><b>${rangeOf(u.weapon).join("–")}</b><span>Range</span></div></div>`;
+    if (!u.face) { const c = $("selc").getContext("2d"); const [x, y] = D.sheets[u.sheet].at["idle_down_0"]; c.drawImage(img[u.sheet], x, y, T, T, 0, 0, T, T); }
+  };
+  showSel(sel);
+
+  const draw = now => {
+    g.drawImage(bg, 0, 0);
+    for (const k of shown.move) { const [x, y] = k.split(","); g.fillStyle = "rgba(70,130,255,.38)"; g.fillRect(x*T+1, y*T+1, T-2, T-2); }
+    for (const k of shown.hit) { const [x, y] = k.split(","); g.fillStyle = "rgba(255,70,60,.30)"; g.fillRect(x*T+1, y*T+1, T-2, T-2); }
+    if (hover) { g.strokeStyle = "#fff"; g.lineWidth = 2; g.strokeRect(hover[0]*T+1, hover[1]*T+1, T-2, T-2); }
+    for (const u of [...units].sort((a, b) => a.py - b.py)) {
+      let name;
+      if (u.anim === "walk") name = `walk_${u.facing}_${u.frame % 4}`;
+      else if (u.anim === "idle") name = `idle_down_${(now + u.blink) % 4200 < 140 ? 1 : 0}`;
+      else name = `${u.anim}_${u.facing}_0`;
+      const [sx, sy] = D.sheets[u.sheet].at[name];
+      g.drawImage(img[u.sheet], sx, sy, T, T, Math.round(u.px*T), Math.round(u.py*T), T, T);
+      const w = 20, x = Math.round(u.px*T) + 6, y = Math.round(u.py*T) + 30;
+      g.fillStyle = "#000"; g.fillRect(x-1, y-1, w+2, 3);
+      g.fillStyle = u.team === "blue" ? "#5c98ff" : "#ff5a48"; g.fillRect(x, y, w, 1);
+    }
+    if (sel) { g.strokeStyle = "#e7be5e"; g.lineWidth = 1; g.strokeRect(Math.round(sel.px*T)+.5, Math.round(sel.py*T)+.5, T-1, T-1); }
+  };
+
+  const tick = now => {
+    if (job && now > paused) {
+      const dt = now - t0;
+      if (phase === "pick" && dt > 1600) { phase = "move"; t0 = now; step = 0; }
+      else if (phase === "move" || phase === "back") {
+        const route = phase === "move" ? job.route : [...job.route].reverse();
+        const per = 280, i = Math.min(route.length - 1, Math.floor(dt / per)), f = (dt % per) / per;
+        const a = route[i], b = route[Math.min(route.length - 1, i + 1)];
+        leif.anim = "walk"; leif.frame = Math.floor(dt / 70);
+        if (a !== b) leif.facing = faceTo(a, b);
+        leif.px = a[0] + (b[0] - a[0]) * f; leif.py = a[1] + (b[1] - a[1]) * f;
+        if (i >= route.length - 1) {
+          const end = route[route.length - 1]; leif.px = leif.x = end[0]; leif.py = leif.y = end[1];
+          if (phase === "move") { phase = "clash"; shown = {move: new Set(), hit: new Set([job.foe.x + "," + job.foe.y])}; }
+          else { phase = "rest"; leif.anim = "idle"; }
+          t0 = now;
+        }
+      } else if (phase === "clash") {
+        const a = ["windup","slash","follow","windup","slash","parry"], d = ["block","block","parry","block","parry","windup"];
+        const k = Math.floor(dt / 320) % a.length;
+        leif.anim = a[k]; leif.facing = faceTo([leif.x, leif.y], [job.foe.x, job.foe.y]);
+        job.foe.anim = d[k]; job.foe.facing = faceTo([job.foe.x, job.foe.y], [leif.x, leif.y]);
+        if (dt > 4200) { phase = "back"; t0 = now; job.foe.anim = "idle"; }
+      } else if (phase === "rest" && dt > 1400) { phase = "pick"; t0 = now; sel = leif; shown = reach(leif); showSel(leif); }
+    }
+    draw(now);
+    if (!reduce) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+
+  const cellAt = e => { const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * D.map.w), Math.floor((e.clientY - r.top) / r.height * D.map.h)]; };
+  cv.addEventListener("mousemove", e => {
+    hover = cellAt(e); const [x, y] = hover; if (x < 0 || y < 0 || x >= D.map.w || y >= D.map.h) return;
+    const t = D.terrain[D.map.grid[y][x]], u = units.find(v => Math.round(v.px) === x && Math.round(v.py) === y);
+    const info = `<b>${esc(t.name)}</b><br>Move ${t.foot >= NO ? "—" : t.foot} · Def ${t.defence} · Avoid ${t.avoid}`;
+    $("cell").innerHTML = `<h3>Terrain</h3><p class="keys">${info}</p>`;
+    const tip = $("tip"); tip.style.display = "block";
+    tip.innerHTML = (u ? `<b class="${u.team}">${esc(u.name)}</b> · ${esc(u.cls)}<br>HP ${u.hp} · Move ${u.move}<br>` : "") + info;
+    const r = cv.getBoundingClientRect(), bx = e.clientX - r.left, by = e.clientY - r.top;
+    tip.style.left = Math.min(bx + 14, r.width - 250) + "px"; tip.style.top = (by + 14) + "px";
+    if (reduce) draw(performance.now());
+  });
+  cv.addEventListener("mouseleave", () => { hover = null; $("tip").style.display = "none"; });
+  cv.addEventListener("click", e => {
+    const [x, y] = cellAt(e), u = units.find(v => Math.round(v.px) === x && Math.round(v.py) === y);
+    if (!u) return;
+    if (phase !== "pick" && phase !== "rest") {
+      leif.px = leif.x = leif.home[0]; leif.py = leif.y = leif.home[1]; leif.anim = "idle";
+      if (job) job.foe.anim = "idle";
+    }
+    phase = "rest"; t0 = performance.now(); paused = performance.now() + 9000;
+    sel = u; shown = reach(u); showSel(u); if (reduce) draw(performance.now());
+  });
+
+  // ---------------------------------------------------------------- battle
+  const F = D.fight, bc = $("battle"), bg2 = bc.getContext("2d");
+  const strips = {};
+  for (const n of ["leif", "darius"]) { strips[n] = {}; for (const [m, s] of Object.entries(F.strips[n])) strips[n][m] = {im: await load(s.src), n: s.n}; }
+  const W = F.dx + 112, H = 104;
+  // the attacker's dash: out to the foe by the hit frame, a short hold, then back
+  const dash = (k, hit, n, adv) => { const go = Math.max(1, hit - 2);
+    if (k < go) return adv * (k / go); if (k < hit + 5) return adv; return adv * Math.max(0, 1 - (k - hit - 5) / Math.max(1, n - hit - 8)); };
+  bc.width = W; bc.height = H;
+  const card = (s, face, side) => `${face ? `<img class="px" src="${face}" alt="">` : ""}<h3 class="${side}">${esc(s.name)}</h3>
+    <div class="keys">${esc(s.weapon)}</div><div class="hp"><i id="hp${side}" style="width:100%"></i></div>
+    <div class="keys"><span id="hpn${side}">${s.hp}</span> / ${s.hp} HP</div>
+    <div class="stat"><div><b>${s.hit}</b><span>Hit</span></div><div><b>${s.dmg}${s.dbl ? "×2" : ""}</b><span>Dmg</span></div><div><b>${s.crit}</b><span>Crit</span></div></div>`;
+  $("fl").innerHTML = card(F.left, F.lface, "blue"); $("fr").innerHTML = card(F.right, F.rface, "red");
+  const backdrop = () => {
+    const sky = bg2.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#8fb6d6"); sky.addColorStop(1, "#d9cfa6");
+    bg2.fillStyle = sky; bg2.fillRect(0, 0, W, H);
+    bg2.fillStyle = "#7d9a86"; bg2.beginPath(); bg2.moveTo(0, 70);
+    for (let x = 0; x <= W; x += 8) bg2.lineTo(x, 62 + 10 * Math.sin(x / 37) + 5 * Math.sin(x / 11)); bg2.lineTo(W, H); bg2.lineTo(0, H); bg2.fill();
+    bg2.fillStyle = "#5b7f4e"; bg2.fillRect(0, 92, W, H - 92);
+    bg2.fillStyle = "#79a061"; bg2.fillRect(0, 92, W, 2);
+    bg2.fillStyle = "#466a3c"; for (let x = 3; x < W; x += 13) bg2.fillRect(x, 97 + (x % 3), 4, 1);
+  };
+  const frame = (who, move, i, x, flip) => {
+    const s = strips[who][move]; i = Math.min(i, s.n - 1);
+    bg2.save();
+    if (flip) { bg2.translate(x + 96, 0); bg2.scale(-1, 1); bg2.drawImage(s.im, i * 96, 0, 96, 90, 0, 6, 96, 90); }
+    else bg2.drawImage(s.im, i * 96, 0, 96, 90, x, 6, 96, 90);
+    bg2.restore();
+  };
+  const A = strips.leif.attack.n, B = strips.darius.attack.n, R = 24;
+  let bt = 0, hpL = F.left.hp, hpR = F.right.hp, pop = null;
+  const hp = (side, v, max) => { $("hp" + side).style.width = Math.max(0, v / max * 100) + "%"; $("hpn" + side).textContent = Math.max(0, v); };
+  const btick = () => {
+    const f = bt % (A + B + R);
+    backdrop();
+    const L = 8, Rx = 8 + F.dx;
+    if (f < A) {
+      frame("leif", "attack", f, L + Math.round(dash(f, F.lhit, A, F.ladv)), false);
+      if (f < F.lhit) frame("darius", "stand", f % strips.darius.stand.n, Rx, true);
+      else frame("darius", "hurt", f - F.lhit, Rx, true);
+      if (f === F.lhit) { hpR = Math.max(0, F.right.hp - F.left.dmg); hp("red", hpR, F.right.hp); pop = {x: Rx + 40, y: 30, t: 0, s: "-" + F.left.dmg}; }
+      if (f === 0) { hpL = F.left.hp; hpR = F.right.hp; hp("blue", hpL, hpL); hp("red", hpR, hpR); }
+    } else if (f < A + B) {
+      const k = f - A;
+      frame("darius", "attack", k, Rx - Math.round(dash(k, F.dhit, B, F.dadv)), true);
+      if (k < F.dhit - 3) frame("leif", "stand", k % strips.leif.stand.n, L, false);
+      else frame("leif", "dodge", k - F.dhit + 3, L, false);
+      if (k === F.dhit) pop = {x: L + 20, y: 30, t: 0, s: "Miss"};
+    } else {
+      frame("leif", "stand", f % strips.leif.stand.n, L, false);
+      frame("darius", "stand", f % strips.darius.stand.n, Rx, true);
+    }
+    if (pop && pop.t < 16) { bg2.font = "bold 10px Georgia"; bg2.fillStyle = "#fff"; bg2.strokeStyle = "#000"; bg2.lineWidth = 2;
+      bg2.strokeText(pop.s, pop.x, pop.y - pop.t); bg2.fillText(pop.s, pop.x, pop.y - pop.t); pop.t++; }
+    bt++;
+  };
+  btick(); if (!reduce) setInterval(btick, 55);
+
+  // ---------------------------------------------------------------- clash, walks, armies, roster
+  const cc = $("clash"), c2 = cc.getContext("2d"); cc.width = 96; cc.height = 40;
+  const blue = units[0], red = units.find(u => u.team === "red" && u.key === "soldier") || units[9];
+  let ck = 0;
+  const ctick = () => {
+    c2.fillStyle = "#5a8250"; c2.fillRect(0, 0, 96, 40);
+    c2.strokeStyle = "#4c7044"; c2.strokeRect(16.5, 4.5, 31, 31); c2.strokeRect(48.5, 4.5, 31, 31);
+    const a = ["windup","slash","follow","windup","slash","parry"], d = ["block","block","parry","block","parry","windup"];
+    const k = ck % a.length;
+    for (const [u, an, fa, x] of [[blue, a[k], "right", 16], [red, d[k], "left", 48]]) {
+      const [sx, sy] = D.sheets[u.sheet].at[`${an}_${fa}_0`]; c2.drawImage(img[u.sheet], sx, sy, T, T, x, 4, T, T);
+    }
+    ck++;
+  };
+  ctick(); if (!reduce) setInterval(ctick, 320);
+
+  const wc = $("walks"), w2 = wc.getContext("2d"), WK = ["cavalier", "yeoman", "knight", "rider"];
+  wc.width = 4 * 36 + 4; wc.height = WK.length * 34 + 2;
+  let wk = 0;
+  const wtick = () => {
+    w2.clearRect(0, 0, wc.width, wc.height);
+    WK.forEach((key, r) => ["down", "left", "right", "up"].forEach((f, c) => {
+      const s = D.roster.find(x => x.key === key).sheet, [sx, sy] = D.sheets[s].at[`walk_${f}_${wk % 4}`];
+      w2.drawImage(img[s], sx, sy, T, T, 4 + c * 36, 1 + r * 34, T, T);
+    }));
+    wk++;
+  };
+  wtick(); if (!reduce) setInterval(wtick, 180);
+
+  $("armyblue").src = D.two.blue; $("armyred").src = D.two.red;
+  $("grid6").innerHTML = `<thead><tr><th></th><th>Class colours</th>${D.skins.map(s => `<th>${esc(s)}</th>`).join("")}</tr></thead><tbody>` +
+    D.factions.map(f => `<tr><th>${esc(f)}</th>${["class", ...D.skins].map(s => `<td><img class="px" src="${D.army[f + ":" + s]}" alt="${esc(f + " " + s)}"></td>`).join("")}</tr>`).join("") + "</tbody>";
+
+  const groups = [["player", "Player classes"], ["enemy", "Enemy types"], ["npc", "Civilians"]];
+  $("roster").innerHTML = groups.map(([g0, label]) => `<div class="group">${label}</div><div class="roster">` +
+    D.roster.filter(r => r.group === g0).map(r => `<div class="rc" data-k="${esc(r.key)}"><canvas width="32" height="32"></canvas><div><b>${esc(r.name)}</b>
+      <span>${esc(r.weapon || "unarmed")}${r.mounted ? " · mounted" : ""}</span><span>HP ${r.hp} · Move ${r.move}</span></div></div>`).join("") + "</div>").join("");
+  const cards = [...document.querySelectorAll(".rc")].map(el => ({el, r: D.roster.find(x => x.key === el.dataset.k), c: el.querySelector("canvas").getContext("2d"), on: false}));
+  cards.forEach(k => { k.el.addEventListener("mouseenter", () => k.on = true); k.el.addEventListener("mouseleave", () => k.on = false); });
+  let rk = 0;
+  const rtick = () => {
+    for (const k of cards) {
+      const name = k.on ? `walk_down_${rk % 4}` : `idle_down_${(rk * 180 + k.r.hp * 311) % 4200 < 180 ? 1 : 0}`;
+      const [sx, sy] = D.sheets[k.r.sheet].at[name]; k.c.clearRect(0, 0, T, T); k.c.drawImage(img[k.r.sheet], sx, sy, T, T, 0, 0, T, T);
+    }
+    rk++;
+  };
+  rtick(); if (!reduce) setInterval(rtick, 180);
+
+  // ---------------------------------------------------------------- rules and numbers
+  const C = D.counts;
+  const figs = [[C.maps, "battle maps in " + Object.keys(C.acts).length + " acts"], [C.cast, "named characters"], [C.classes, "classes in the tree"],
+                [C.base, "base classes"], [C.enemy, "enemy types"], [C.npc, "civilian types"]];
+  $("figs").innerHTML = figs.map(([n, s]) => `<div><b>${n}</b><span>${esc(s)}</span></div>`).join("");
+  $("obj").innerHTML = D.objectives.map(o => `<li><b>${esc(o.key)}</b> · ${esc(o.text)}</li>`).join("");
+  const here = new Set(D.terr.map(t => t.name));
+  $("terr").querySelector("tbody").innerHTML = D.allterr.map(t => `<tr class="${here.has(t.name) ? "on" : ""}"><td>${esc(t.name)}</td><td>${t.foot >= NO ? "—" : t.foot}</td>
+    <td>${t.mount >= NO ? "—" : t.mount}</td><td>${t.defence}</td><td>${t.avoid}</td></tr>`).join("");
+  const sv = $("penta"), n = D.chart.length, P = D.chart.map((w, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [190 + 130 * Math.cos(a), 185 + 130 * Math.sin(a)]; });
+  let s = `<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e7be5e"/></marker></defs>`;
+  P.forEach((p, i) => [1, 2].forEach(j => { const q = P[(i + j) % n], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy), u = [dx / L, dy / L];
+    s += `<line x1="${p[0] + u[0] * 34}" y1="${p[1] + u[1] * 34}" x2="${q[0] - u[0] * 36}" y2="${q[1] - u[1] * 36}" stroke="#e7be5e" stroke-opacity="${j === 1 ? 1 : .45}" stroke-width="2" marker-end="url(#ar)"/>`; }));
+  P.forEach((p, i) => { s += `<circle cx="${p[0]}" cy="${p[1]}" r="30" fill="#22302a" stroke="#34463c" stroke-width="2"/><text x="${p[0]}" y="${p[1] + 5}" text-anchor="middle" fill="#eee6d4" font-size="15">${esc(D.chart[i])}</text>`; });
+  sv.innerHTML = s;
+};
+main();
+}
+</script>
+</body>
+</html>

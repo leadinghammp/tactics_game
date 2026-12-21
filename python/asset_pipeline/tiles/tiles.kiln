@@ -1,0 +1,172 @@
+# Map tiles for the tactics game, drawn straight into palette steps.
+#
+#   ground   a seamless S x S texture (S = 4 tiles of 32 px): flat middle steps, soft patches one step up or
+#            down, hand-shaped stamps (tufts, pebbles, glints) placed per cell, optional furrow rows and a
+#            2x2 ordered dither band on patch edges (water, fog only).
+#   shapes   terrain objects (trees, crags, houses, walls, ...) from layered primitives: ellipses, boxes and
+#            triangles with dome / cylinder / facet / gradient light from the upper left, block, plank, leaf,
+#            scallop and speckle textures, inner lines between parts and a material-dark outline.
+#
+# Every colour comes from a ramp row: ramp[m, k] is material m at step k (0 darkest .. 4 lightest), so the
+# output never leaves the tileset palette.
+
+const BAYER: f32[4, 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+
+fn sq(a) = a * a
+fn lerp(a, b, t) = a + (b - a) * t
+fn smooth(t) = t * t * (3.0 - 2.0 * t)
+fn wr(a, n) = a - n * floor(a / n)
+# periodic value noise: period nu cells across u, nv across v
+fn pn(s, u, v, nu, nv) = lerp(lerp(hash(s, wr(floor(v), nv), wr(floor(u), nu)),
+                                   hash(s, wr(floor(v), nv), wr(floor(u) + 1.0, nu)), smooth(fract(u))),
+                              lerp(hash(s, wr(floor(v) + 1.0, nv), wr(floor(u), nu)),
+                                   hash(s, wr(floor(v) + 1.0, nv), wr(floor(u) + 1.0, nu)), smooth(fract(u))),
+                              smooth(fract(v)))
+fn vn(s, u, v) = lerp(lerp(hash(s, v, u), hash(s, v, u + 1.0), smooth(fract(u))),
+                      lerp(hash(s, v + 1.0, u), hash(s, v + 1.0, u + 1.0), smooth(fract(u))), smooth(fract(v)))
+
+# cfg:  0 patch cells across   1 lo threshold   2 hi threshold   3 base step
+#       4 stamp cell px        5 stamp density  6 stamp kinds    7 furrow period px (0 = none)
+#       8 furrow wobble px     9 dither band    10 patch cells down   11 stamp jitter px
+#       12 second-octave weight  13 lo2 (two steps down)  14 hi2 (two steps up)
+kernel ground(seed: f32, ramp: f32[R, 3], stamps: f32[K, 9, 9], cfg: f32[16], S: dim) -> out: f32[S, S, 3] {
+    pat[y < S, x < S] = (1.0 - cfg[12]) * pn(seed, x * cfg[0] / S, y * cfg[10] / S, cfg[0], cfg[10])
+                        + cfg[12] * pn(seed + 7.0, x * cfg[0] * 2.0 / S, y * cfg[10] * 2.0 / S, cfg[0] * 2.0, cfg[10] * 2.0)
+    # 2x2 ordered dither only inside the band around each threshold
+    chk[y < S, x < S] = (BAYER[y % 2, x % 2] / 12.0 - 0.5) * cfg[9]
+    pd[y, x] = pat[y, x] + chk[y, x]
+    lvl[y, x] = cfg[3] + (pd[y, x] > cfg[2]) - (pd[y, x] < cfg[1]) + (pd[y, x] > cfg[14]) - (pd[y, x] < cfg[13])
+
+    # furrows: one darker line every period, wobbling with a periodic noise
+    wob[y < S, x < S] = cfg[8] * (pn(seed + 3.0, x * 4.0 / S, y * 4.0 / S, 4.0, 4.0) - 0.5)
+    fur[y, x] = (cfg[7] > 0.5) * (wr(y + wob[y, x], max(cfg[7], 1.0)) < 1.0)
+
+    # stamps: one per cell (when the cell's hash says so), jittered inside the cell
+    cx[y < S, x < S] = floor(x / cfg[4])
+    cy[y < S, x < S] = floor(y / cfg[4])
+    lx[y, x] = x - cx[y, x] * cfg[4] - floor(hash(seed + 21.0, cy[y, x], cx[y, x]) * (cfg[11] + 1.0))
+    ly[y, x] = y - cy[y, x] * cfg[4] - floor(hash(seed + 22.0, cy[y, x], cx[y, x]) * (cfg[11] + 1.0))
+    has[y, x] = (hash(seed + 23.0, cy[y, x], cx[y, x]) < cfg[5]) * (lx[y, x] >= 0.0) * (lx[y, x] < 9.0)
+                * (ly[y, x] >= 0.0) * (ly[y, x] < 9.0)
+    kk[y, x] = floor(hash(seed + 29.0, cy[y, x], cx[y, x]) * cfg[6])
+    sv[y < S, x < S] = (stamps[kk[y, x], ly[y, x], lx[y, x]] ?? 0.0) * has[y, x]
+
+    st[y, x] = clamp(select(sv[y, x] > 0.5, sv[y, x] - 1.0, lvl[y, x] - fur[y, x]), 0.0, R - 1.0)
+    out[y, x, c] = ramp[st[y, x], c] ?? 0.0
+}
+
+# prim[b, q, :]
+#    0     kind: 0 ellipse, 1 box, 2 triangle, -1 unused
+#    1..6  ellipse cx cy rx ry | box x0 y0 x1 y1 | triangle x0 y0 x1 y1 x2 y2   (pixels)
+#    7     material (ramp row)
+#    8     light: 0 flat, 1 dome, 2 cylinder (across x), 3 facet, 4 top-down gradient
+#    9     texture: 0 none, 1 blocks, 2 vertical planks, 3 horizontal planks, 4 leaves, 5 scallops, 6 speckle
+#    10    texture scale px
+#    11    step bias
+#    12    edge noise px (ellipses)
+#    13    facet angle, degrees (screen: 0 = right, 90 = down)
+#    14    1 = cast shadow (drawn as alpha 0.5: the ground below goes one step darker)
+#    15    group: inner lines are drawn where a part in front meets another group
+# The light comes from the upper left. Output alpha: 1 opaque, 0.5 shadow, 0 empty.
+kernel shapes(seed: f32, prim: f32[B, Q, 16], ramp: f32[M, 5, 3], H: dim, W: dim) -> out: f32[B, H, W, 4] {
+    px[y < H, x < W] = x + 0.5
+    py[y < H, x < W] = y + 0.5
+
+    # ellipse with a noisy rim
+    en[b < B, y < H, x < W, q < Q] = (vn(seed + q * 3.0 + b * 17.0, x * 0.4, y * 0.4) - 0.5) * prim[b, q, 12]
+    ein[b, y, x, q] = sq((px[y, x] - prim[b, q, 1]) / max(prim[b, q, 3], 0.5))
+                      + sq((py[y, x] - prim[b, q, 2]) / max(prim[b, q, 4], 0.5))
+                      < 1.0 + en[b, y, x, q] / max(min(prim[b, q, 3], prim[b, q, 4]), 0.5)
+    bin[b, y, x, q] = (px[y, x] >= prim[b, q, 1]) * (px[y, x] < prim[b, q, 3])
+                      * (py[y, x] >= prim[b, q, 2]) * (py[y, x] < prim[b, q, 4])
+    e0[b, y, x, q] = (prim[b, q, 3] - prim[b, q, 1]) * (py[y, x] - prim[b, q, 2]) - (prim[b, q, 4] - prim[b, q, 2]) * (px[y, x] - prim[b, q, 1])
+    e1[b, y, x, q] = (prim[b, q, 5] - prim[b, q, 3]) * (py[y, x] - prim[b, q, 4]) - (prim[b, q, 6] - prim[b, q, 4]) * (px[y, x] - prim[b, q, 3])
+    e2[b, y, x, q] = (prim[b, q, 1] - prim[b, q, 5]) * (py[y, x] - prim[b, q, 6]) - (prim[b, q, 2] - prim[b, q, 6]) * (px[y, x] - prim[b, q, 5])
+    tin[b, y, x, q] = max((e0[b, y, x, q] >= 0.0) * (e1[b, y, x, q] >= 0.0) * (e2[b, y, x, q] >= 0.0),
+                          (e0[b, y, x, q] <= 0.0) * (e1[b, y, x, q] <= 0.0) * (e2[b, y, x, q] <= 0.0))
+    inside[b, y, x, q] = select(abs(prim[b, q, 0]) < 0.5, ein[b, y, x, q],
+                         select(abs(prim[b, q, 0] - 1.0) < 0.5, bin[b, y, x, q],
+                         select(abs(prim[b, q, 0] - 2.0) < 0.5, tin[b, y, x, q], 0.0)))
+    key[b, y, x, q] = inside[b, y, x, q] * (q + 1.0)
+    id[b, y, x] = argmax[q] key[b, y, x, q]
+    on[b, y, x] = (max[q] key[b, y, x, q]) > 0.5
+
+    g[b < B, y < H, x < W, k < 16] = prim[b, id[b, y, x], k] ?? 0.0
+    shad[b, y, x] = on[b, y, x] * (g[b, y, x, 14] > 0.5)
+    solid[b, y, x] = on[b, y, x] * (1.0 - shad[b, y, x])
+
+    # part frame: centre and half size (ellipse radii, box half extents, triangle bounding box)
+    tx0[b, y, x] = min(g[b, y, x, 1], min(g[b, y, x, 3], g[b, y, x, 5]))
+    tx1[b, y, x] = max(g[b, y, x, 1], max(g[b, y, x, 3], g[b, y, x, 5]))
+    ty0[b, y, x] = min(g[b, y, x, 2], min(g[b, y, x, 4], g[b, y, x, 6]))
+    ty1[b, y, x] = max(g[b, y, x, 2], max(g[b, y, x, 4], g[b, y, x, 6]))
+    isel[b, y, x] = abs(g[b, y, x, 0]) < 0.5
+    isbox[b, y, x] = abs(g[b, y, x, 0] - 1.0) < 0.5
+    ccx[b, y, x] = select(isel[b, y, x], g[b, y, x, 1], select(isbox[b, y, x], 0.5 * (g[b, y, x, 1] + g[b, y, x, 3]), 0.5 * (tx0[b, y, x] + tx1[b, y, x])))
+    ccy[b, y, x] = select(isel[b, y, x], g[b, y, x, 2], select(isbox[b, y, x], 0.5 * (g[b, y, x, 2] + g[b, y, x, 4]), 0.5 * (ty0[b, y, x] + ty1[b, y, x])))
+    hw[b, y, x] = max(select(isel[b, y, x], g[b, y, x, 3], select(isbox[b, y, x], 0.5 * (g[b, y, x, 3] - g[b, y, x, 1]), 0.5 * (tx1[b, y, x] - tx0[b, y, x]))), 0.5)
+    hh[b, y, x] = max(select(isel[b, y, x], g[b, y, x, 4], select(isbox[b, y, x], 0.5 * (g[b, y, x, 4] - g[b, y, x, 2]), 0.5 * (ty1[b, y, x] - ty0[b, y, x]))), 0.5)
+    top[b, y, x] = ccy[b, y, x] - hh[b, y, x]
+    lft[b, y, x] = ccx[b, y, x] - hw[b, y, x]
+
+    nx[b, y, x] = clamp((px[y, x] - ccx[b, y, x]) / hw[b, y, x], -1.0, 1.0)
+    ny[b, y, x] = clamp((py[y, x] - ccy[b, y, x]) / hh[b, y, x], -1.0, 1.0)
+    nz[b, y, x] = sqrt(max(1.0 - nx[b, y, x] * nx[b, y, x] - ny[b, y, x] * ny[b, y, x], 0.0))
+    lt[b, y, x] = g[b, y, x, 8]
+    dome[b, y, x] = 0.15 + 0.85 * max(-0.5 * nx[b, y, x] - 0.6 * ny[b, y, x] + 0.62 * nz[b, y, x], 0.0)
+    cyl[b, y, x] = 0.2 + 0.75 * max(-0.6 * nx[b, y, x] + 0.8 * sqrt(max(1.0 - nx[b, y, x] * nx[b, y, x], 0.0)), 0.0)
+    fac[b, y, x] = 0.5 - 0.36 * (cos(g[b, y, x, 13] * 0.0174533) + sin(g[b, y, x, 13] * 0.0174533))
+    grd[b, y, x] = 0.8 - 0.45 * clamp((py[y, x] - top[b, y, x]) / (2.0 * hh[b, y, x]), 0.0, 1.0)
+    lum[b, y, x] = select(abs(lt[b, y, x] - 1.0) < 0.5, dome[b, y, x],
+                   select(abs(lt[b, y, x] - 2.0) < 0.5, cyl[b, y, x],
+                   select(abs(lt[b, y, x] - 3.0) < 0.5, fac[b, y, x],
+                   select(abs(lt[b, y, x] - 4.0) < 0.5, grd[b, y, x], 0.56))))
+
+    # textures, as step offsets
+    sc[b, y, x] = max(g[b, y, x, 10], 2.0)
+    ry[b, y, x] = py[y, x] - top[b, y, x]
+    rx[b, y, x] = px[y, x] - lft[b, y, x]
+    row[b, y, x] = floor(ry[b, y, x] / sc[b, y, x])
+    bw[b, y, x] = sc[b, y, x] * (1.6 + 1.2 * hash(seed + 41.0, row[b, y, x], g[b, y, x, 15]))
+    bxo[b, y, x] = rx[b, y, x] + hash(seed + 43.0, row[b, y, x], g[b, y, x, 15]) * bw[b, y, x]
+    mortar[b, y, x] = max(wr(ry[b, y, x], sc[b, y, x]) < 1.0, wr(bxo[b, y, x], bw[b, y, x]) < 1.0)
+    blit[b, y, x] = (1.0 - mortar[b, y, x]) * max(abs(wr(ry[b, y, x], sc[b, y, x]) - 1.5) < 0.5, abs(wr(bxo[b, y, x], bw[b, y, x]) - 1.5) < 0.5)
+    tblocks[b, y, x] = blit[b, y, x] - 1.4 * mortar[b, y, x]
+    tvpl[b, y, x] = -1.0 * (wr(rx[b, y, x], sc[b, y, x]) < 1.0) + 0.6 * (wr(rx[b, y, x], sc[b, y, x]) > sc[b, y, x] - 1.0)
+                    - 0.6 * (hash(seed + 47.0, floor(rx[b, y, x] / sc[b, y, x]), floor(ry[b, y, x] / 3.0)) < 0.18)
+    thpl[b, y, x] = -1.0 * (wr(ry[b, y, x], sc[b, y, x]) < 1.0) + 0.6 * (wr(ry[b, y, x], sc[b, y, x]) > sc[b, y, x] - 1.0)
+                    - 0.6 * (hash(seed + 49.0, floor(ry[b, y, x] / sc[b, y, x]), floor(rx[b, y, x] / 3.0)) < 0.18)
+    tleaf[b, y, x] = floor((vn(seed + 53.0 + b, px[y, x] / sc[b, y, x], py[y, x] / sc[b, y, x]) - 0.5) * 2.6 + 0.5)
+    scx[b, y, x] = fract((rx[b, y, x] + 0.5 * sc[b, y, x] * wr(row[b, y, x], 2.0)) / sc[b, y, x]) - 0.5
+    tscal[b, y, x] = -1.2 * (wr(ry[b, y, x], sc[b, y, x]) > sc[b, y, x] - 1.0 - 1.6 * abs(scx[b, y, x]) * 2.0 + 0.6)
+                     + 0.8 * (wr(ry[b, y, x], sc[b, y, x]) < 1.0) * (abs(scx[b, y, x]) < 0.3)
+    tspk[b, y, x] = -1.0 * (hash(seed + 59.0 + b, py[y, x], px[y, x]) < 0.1)
+    tx[b, y, x] = g[b, y, x, 9]
+    tex[b, y, x] = select(abs(tx[b, y, x] - 1.0) < 0.5, tblocks[b, y, x],
+                   select(abs(tx[b, y, x] - 2.0) < 0.5, tvpl[b, y, x],
+                   select(abs(tx[b, y, x] - 3.0) < 0.5, thpl[b, y, x],
+                   select(abs(tx[b, y, x] - 4.0) < 0.5, tleaf[b, y, x],
+                   select(abs(tx[b, y, x] - 5.0) < 0.5, tscal[b, y, x],
+                   select(abs(tx[b, y, x] - 6.0) < 0.5, tspk[b, y, x], 0.0))))))
+
+    # inner line: a 4-neighbour belongs to another group that is in front of this part
+    grp[b, y, x] = select(solid[b, y, x] > 0.5, g[b, y, x, 15], -1.0)
+    idx[b, y, x] = select(solid[b, y, x] > 0.5, id[b, y, x], -1.0)
+    inner[b, y, x] = solid[b, y, x] * max(
+        max((abs((grp[b, y - 1, x] ?? -1.0) - grp[b, y, x]) > 0.5) * ((idx[b, y - 1, x] ?? -1.0) > idx[b, y, x]),
+            (abs((grp[b, y + 1, x] ?? -1.0) - grp[b, y, x]) > 0.5) * ((idx[b, y + 1, x] ?? -1.0) > idx[b, y, x])),
+        max((abs((grp[b, y, x - 1] ?? -1.0) - grp[b, y, x]) > 0.5) * ((idx[b, y, x - 1] ?? -1.0) > idx[b, y, x]),
+            (abs((grp[b, y, x + 1] ?? -1.0) - grp[b, y, x]) > 0.5) * ((idx[b, y, x + 1] ?? -1.0) > idx[b, y, x])))
+
+    lvl[b, y, x] = clamp(floor(lum[b, y, x] * 4.0 + 0.5 + g[b, y, x, 11] + tex[b, y, x]), 1.0, 4.0) * (1.0 - inner[b, y, x])
+    mat[b, y, x] = g[b, y, x, 7]
+
+    # outline: an empty (or shadow) pixel next to a solid one takes that part's darkest step
+    mu[b, y, x] = select(solid[b, y, x] > 0.5, mat[b, y, x], -1.0)
+    nb[b, y, x] = max(max(mu[b, y - 1, x] ?? -1.0, mu[b, y + 1, x] ?? -1.0), max(mu[b, y, x - 1] ?? -1.0, mu[b, y, x + 1] ?? -1.0))
+    o[b, y, x] = (1.0 - solid[b, y, x]) * (nb[b, y, x] > -0.5)
+
+    rgb[b, y, x, c] = select(o[b, y, x] > 0.5, ramp[nb[b, y, x], 0, c] ?? 0.0, ramp[mat[b, y, x], lvl[b, y, x], c] ?? 0.0)
+    out[b, y, x, c] = select(c < 3, rgb[b, y, x, c] * max(solid[b, y, x], o[b, y, x]),
+                             max(max(solid[b, y, x], o[b, y, x]), 0.5 * shad[b, y, x]))
+}

@@ -1,0 +1,16 @@
+willow {'prompt_s': 15.97, 'draw_s': 186.96, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+apple {'prompt_s': 16.62, 'draw_s': 182.02, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+pine {'prompt_s': 14.59, 'draw_s': 180.48, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+birch {'prompt_s': 12.67, 'draw_s': 171.35, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+alder {'prompt_s': 13.43, 'draw_s': 174.61, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+hawthorn {'prompt_s': 13.23, 'draw_s': 173.86, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+reeds {'prompt_s': 11.74, 'draw_s': 167.73, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+crag {'prompt_s': 12.62, 'draw_s': 172.07, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+snowcrag {'prompt_s': 12.98, 'draw_s': 142.62, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+stairs_front {'prompt_s': 14.39, 'draw_s': 181.92, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+stairs_side {'prompt_s': 14.77, 'draw_s': 176.95, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+keep_big {'prompt_s': 13.48, 'draw_s': 175.9, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+wall_fieldstone {'prompt_s': 6.8, 'draw_s': 143.99, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+wall_ashlar {'prompt_s': 6.84, 'draw_s': 145.22, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+wall_palisade {'prompt_s': 8.02, 'draw_s': 150.36, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+bank {'prompt_s': 6.3, 'draw_s': 142.07, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}

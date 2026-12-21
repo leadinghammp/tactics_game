@@ -1,0 +1,6 @@
+kaida       Idle           clean  (max move 0.6)
+kaida       Normal attack  backward 3  (max move 17.1)  [f7:an, f11:lf, f15:ln]
+kaida       Critical       backward 7  (max move 26.6)  [f6:an, f7:an, f8:an, f17:an, f18:lf, f20:ln, f27:lf]
+kaida       Dodge          backward 1  (max move 27.4)  [f7:lf]
+kaida       Hurt           clean  (max move 11.6)
+kaida       Death          clean  (max move 9.1)

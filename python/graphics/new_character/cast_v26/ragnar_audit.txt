@@ -1,0 +1,6 @@
+ragnar      Idle           clean  (max move 0.7)
+ragnar      Normal attack  backward 4, jump 37.3  (max move 37.3)  [f15:an, f16:an, f21:af, f22:af, f18:jump]
+ragnar      Critical       backward 8  (max move 27.6)  [f7:ln, f19:an, f22:lf, f22:an, f23:an, f26:af, f27:af, f28:af]
+ragnar      Dodge          backward 1  (max move 22.0)  [f17:lf]
+ragnar      Hurt           clean  (max move 15.8)
+ragnar      Death          jitter 8, backward 4  (max move 11.6)  [f25:ln, f26:ln, f27:ln, f28:ln]

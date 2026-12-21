@@ -1,0 +1,42 @@
+# The Surrender Roll. Naming Office annex. Stacks of register cases NW (x1-7), courtyard NE (x9-16) where the surrendered
+# give their names (X at the clerks' table, booths H), long reading room along the south with pillars and cases.
+# Deploy SW in the reading room. Short way: east along the hall to the door (14,7). Covered way: door (4,7), up the stacks
+# aisle and east through the door (8,2). Reinforcements: east gates (17,3-5) and the south edge (14-16,13).
+id: a3_surrender_roll
+size: 20 17
+terrain:
+#############GG#####
+#o_o_o_o#..T..##TT.#
+#_______+..##.####.#
+#_______#..##...##.#
+#o_o_o_o#....H.H...G
+#_______#..........G
+#o_o_o_o#..T....T..G
+#_______#..........#
+#_______#......T...#
+#_______#..........#
+####+##########+####
+#_oo_o___o.o__o____#
+#__I___I____I___I__#
+#__o________o______#
+#__I___I____I___I__#
+#__________________#
+#__________________#
+marks:
+....................
+....................
+......rg............
+....................
+..............X....1
+..r...m............1
+...........m......B1
+............c..g..r.
+....................
+....................
+....................
+....n..........g....
+.PP..........m......
+.PP.............k...
+.PP...............h.
+.PPPP........m..r...
+.nnPP....c.....22.2.

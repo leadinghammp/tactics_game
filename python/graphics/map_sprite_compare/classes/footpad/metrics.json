@@ -1,0 +1,51 @@
+{
+ "frames": 42,
+ "width": [
+  16,
+  20
+ ],
+ "height": [
+  27,
+  29
+ ],
+ "colours": 13,
+ "frames_touching_cell_edge": 0,
+ "walk_pixels_changed": 0.53,
+ "seeds": {
+  "down": 3,
+  "right": 4,
+  "up": 2,
+  "left": 4
+ },
+ "registration": {
+  "idle_down_0 seed 3": {
+   "shift": [
+    0,
+    0
+   ],
+   "silhouette_iou": 0.94
+  },
+  "walk_right_1 seed 4": {
+   "shift": [
+    0,
+    0
+   ],
+   "silhouette_iou": 0.93
+  },
+  "walk_up_1 seed 2": {
+   "shift": [
+    0,
+    0
+   ],
+   "silhouette_iou": 0.96
+  },
+  "walk_left_1 seed 4": {
+   "shift": [
+    0,
+    0
+   ],
+   "silhouette_iou": 0.92
+  }
+ },
+ "textured_keys": 1153
+}

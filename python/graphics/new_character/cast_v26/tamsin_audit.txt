@@ -1,0 +1,6 @@
+tamsin      Idle           clean  (max move 0.7)
+tamsin      Normal attack  backward 8  (max move 9.5)  [f2:an, f3:an, f4:an, f5:an, f6:an, f7:an, f8:an, f9:an]
+tamsin      Critical       backward 17  (max move 14.2)  [f3:an, f4:an, f5:an, f6:an, f7:an, f8:an, f9:an, f10:an]
+tamsin      Dodge          backward 1  (max move 20.6)  [f15:lf]
+tamsin      Hurt           clean  (max move 9.5)
+tamsin      Death          jitter 4  (max move 11.2)

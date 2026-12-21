@@ -1,0 +1,40 @@
+# The Lower Trestle. Aske at x9-12; bridge 4 long, 2 wide at y8-9. Drop-house (X) east bank; Span camp west (zone span x0-6);
+# Imperium vanguard east edge (zone east x17-21). Deploy on the bridge and its east bank approach. Exit Z west edge.
+id: a1_trestle
+size: 22 16
+zone span: 0 0 7 16
+zone east: 17 0 5 16
+terrain:
+WWWWWWWWr~~~~rWWWWWWWW
+WWWWWWWWr~~~~rWWWWWWWW
+WTTtWWTtr~~~~rTtWWT..W
+....T.T.r~~~~rT...TThh
+...t...Tr~~~~rt#####,,
+TT......r~~~~rT#___#,,
+..HHoH.Tr~~~~r.+_F_#,,
+....oH..r~~~~rT#___#,,
+..x...o.r~~~~r.##+##,,
+:::::x:::bbbb:::::::::
+:::::::::bbbb:::::::::
+.THH:.o.r~~~~r.TT.,.,,
+.x.t..T.r~~~~rttT.,tth
+..TT..WWr~~~~r..WW.ThT
+W.T.T.WWr~~~~rT.WW..hT
+WWWWWWWWr~~~~rWWWWWWTW
+marks:
+......................
+......................
+......................
+......................
+......................
+....m...............c.
+.................X..r.
+.hr...............B...
+Z............P......m.
+Z........PPPPPn.....g.
+Z..g.....PPPPPn.....k.
+.............Pn.....m.
+...r.................h
+..m...................
+......................
+......................

@@ -1,0 +1,763 @@
+{
+ "tile": 32,
+ "size": [
+  420,
+  344
+ ],
+ "maps": {
+  "a3_confluence": {
+   "rect": [
+    150,
+    138,
+    33,
+    25
+   ],
+   "name": "Where the Three Rivers Meet",
+   "biome": "riverlands",
+   "chapters": [
+    23
+   ]
+  },
+  "a3_lockgates": {
+   "rect": [
+    110,
+    122,
+    33,
+    24
+   ],
+   "name": "Silvermarch Sluices",
+   "biome": "riverlands",
+   "chapters": [
+    22
+   ]
+  },
+  "a3_ford_amnesty": {
+   "rect": [
+    253,
+    48,
+    30,
+    23
+   ],
+   "name": "Ashen Ford",
+   "biome": "riverlands",
+   "chapters": [
+    20
+   ]
+  },
+  "a1_trestle": {
+   "rect": [
+    247,
+    80,
+    22,
+    16
+   ],
+   "name": "The Lower Trestle",
+   "biome": "riverlands",
+   "chapters": [
+    5
+   ]
+  },
+  "a1_ferry": {
+   "rect": [
+    240,
+    101,
+    21,
+    16
+   ],
+   "name": "Hesk's Ferry",
+   "biome": "riverlands",
+   "chapters": [
+    2
+   ]
+  },
+  "a1_meadows": {
+   "rect": [
+    214,
+    122,
+    21,
+    17
+   ],
+   "name": "Aske Water-Meadows",
+   "biome": "riverlands",
+   "chapters": [
+    6
+   ]
+  },
+  "a1_shallows": {
+   "rect": [
+    252,
+    154,
+    21,
+    16
+   ],
+   "name": "The Lisk Shallows",
+   "biome": "riverlands",
+   "chapters": [
+    4
+   ]
+  },
+  "a2_weir": {
+   "rect": [
+    311,
+    171,
+    28,
+    22
+   ],
+   "name": "Mortlake Weir",
+   "biome": "riverlands",
+   "chapters": [
+    18
+   ]
+  },
+  "a1_locks": {
+   "rect": [
+    82,
+    118,
+    23,
+    16
+   ],
+   "name": "Brenne Locks",
+   "biome": "riverlands",
+   "chapters": [
+    8
+   ]
+  },
+  "a1_mill": {
+   "rect": [
+    368,
+    134,
+    20,
+    17
+   ],
+   "name": "Ashford Mill Race",
+   "biome": "frontier",
+   "chapters": [
+    1
+   ]
+  },
+  "a1_granary": {
+   "rect": [
+    64,
+    160,
+    22,
+    17
+   ],
+   "name": "The Burnt Granary at Thornwick",
+   "biome": "thornwick",
+   "chapters": [
+    8
+   ]
+  },
+  "a2_terraces": {
+   "rect": [
+    28,
+    154,
+    27,
+    23
+   ],
+   "name": "The Orchard Terraces at Quenby",
+   "biome": "thornwick",
+   "chapters": [
+    18
+   ]
+  },
+  "a3_commons": {
+   "rect": [
+    57,
+    220,
+    30,
+    24
+   ],
+   "name": "Thornwick Commons",
+   "biome": "thornwick",
+   "chapters": [
+    21
+   ]
+  },
+  "a2_shrine": {
+   "rect": [
+    33,
+    72,
+    22,
+    20
+   ],
+   "name": "The Hanging Shrine",
+   "biome": "darkwood",
+   "chapters": [
+    12
+   ]
+  },
+  "a2_wreckers": {
+   "rect": [
+    22,
+    231,
+    23,
+    18
+   ],
+   "name": "Gull Strand",
+   "biome": "coast",
+   "chapters": [
+    10
+   ]
+  },
+  "a2_limekilns": {
+   "rect": [
+    54,
+    253,
+    24,
+    18
+   ],
+   "name": "Lime Kilns at Scour Head",
+   "biome": "coast",
+   "chapters": [
+    12
+   ]
+  },
+  "a2_harbour": {
+   "rect": [
+    105,
+    262,
+    26,
+    21
+   ],
+   "name": "Brighthaven Inner Harbour",
+   "biome": "coast",
+   "chapters": [
+    16
+   ]
+  },
+  "a3_surrender_roll": {
+   "rect": [
+    90,
+    168,
+    20,
+    17
+   ],
+   "name": "The Surrender Roll",
+   "biome": "city",
+   "chapters": [
+    27
+   ]
+  },
+  "a3_f_register": {
+   "rect": [
+    120,
+    168,
+    22,
+    18
+   ],
+   "name": "The Open Register",
+   "biome": "city",
+   "chapters": [
+    28
+   ]
+  },
+  "a3_cathedral": {
+   "rect": [
+    164,
+    168,
+    33,
+    27
+   ],
+   "name": "The Grand Cathedral",
+   "biome": "city",
+   "chapters": [
+    24
+   ]
+  },
+  "a3_armoury": {
+   "rect": [
+    200,
+    167,
+    30,
+    26
+   ],
+   "name": "The Royal Armoury Yard",
+   "biome": "city",
+   "chapters": [
+    22
+   ]
+  },
+  "a3_tower_stair": {
+   "rect": [
+    90,
+    188,
+    19,
+    17
+   ],
+   "name": "The Silver Tower Stair",
+   "biome": "city",
+   "chapters": [
+    25
+   ]
+  },
+  "a3_commune": {
+   "rect": [
+    113,
+    198,
+    36,
+    29
+   ],
+   "name": "The Free Commons of Silvermarch",
+   "biome": "city",
+   "chapters": [
+    27
+   ]
+  },
+  "a3_f_throne": {
+   "rect": [
+    205,
+    232,
+    22,
+    18
+   ],
+   "name": "The Silver Tower",
+   "biome": "keep",
+   "chapters": [
+    28
+   ]
+  },
+  "a3_tribunal": {
+   "rect": [
+    199,
+    198,
+    34,
+    29
+   ],
+   "name": "The Tribunal at Moot Hall",
+   "biome": "city",
+   "chapters": [
+    26
+   ]
+  },
+  "a3_hospice": {
+   "rect": [
+    90,
+    208,
+    20,
+    17
+   ],
+   "name": "The Hospice of the Open Door",
+   "biome": "keep",
+   "chapters": [
+    21
+   ]
+  },
+  "a3_almsquarter": {
+   "rect": [
+    119,
+    232,
+    30,
+    26
+   ],
+   "name": "The Alms Quarter",
+   "biome": "city",
+   "chapters": [
+    22
+   ]
+  },
+  "a3_purge": {
+   "rect": [
+    164,
+    230,
+    36,
+    29
+   ],
+   "name": "The Old Regent's Purge",
+   "biome": "city",
+   "chapters": [
+    27
+   ]
+  },
+  "a3_tanneries": {
+   "rect": [
+    164,
+    200,
+    32,
+    24
+   ],
+   "name": "The Tanneries Below the Wall",
+   "biome": "city",
+   "chapters": [
+    22
+   ]
+  },
+  "a3_sanctuary": {
+   "rect": [
+    90,
+    230,
+    20,
+    16
+   ],
+   "name": "Sanctuary at St Avel's",
+   "biome": "keep",
+   "chapters": [
+    26
+   ]
+  },
+  "a1_tollhouse": {
+   "rect": [
+    342,
+    132,
+    20,
+    17
+   ],
+   "name": "The Drover's Tollhouse",
+   "biome": "frontier",
+   "chapters": [
+    3
+   ]
+  },
+  "a1_presshouse": {
+   "rect": [
+    310,
+    138,
+    20,
+    17
+   ],
+   "name": "Thornmere Press-House",
+   "biome": "frontier",
+   "chapters": [
+    3
+   ]
+  },
+  "a1_hillfarm": {
+   "rect": [
+    308,
+    104,
+    20,
+    17
+   ],
+   "name": "Pellegrin's Hill Farm",
+   "biome": "frontier",
+   "chapters": [
+    4
+   ]
+  },
+  "a3_burnt_village": {
+   "rect": [
+    360,
+    200,
+    29,
+    24
+   ],
+   "name": "What Is Left of Rush Green",
+   "biome": "frontier",
+   "chapters": [
+    20
+   ]
+  },
+  "a3_gallows_hill": {
+   "rect": [
+    276,
+    118,
+    29,
+    25
+   ],
+   "name": "Gallows Hill",
+   "biome": "frontier",
+   "chapters": [
+    21
+   ]
+  },
+  "a2_quarry": {
+   "rect": [
+    102,
+    41,
+    21,
+    18
+   ],
+   "name": "Hob's Cut",
+   "biome": "heights",
+   "chapters": [
+    9
+   ]
+  },
+  "a2_greystone_keep": {
+   "rect": [
+    140,
+    20,
+    20,
+    17
+   ],
+   "name": "Greystone: the Hundred Doors",
+   "biome": "keep",
+   "chapters": [
+    14
+   ]
+  },
+  "a2_greystone_gate": {
+   "rect": [
+    138,
+    46,
+    24,
+    19
+   ],
+   "name": "Greystone: the Outer Ward",
+   "biome": "heights",
+   "chapters": [
+    13
+   ]
+  },
+  "a2_snowpass": {
+   "rect": [
+    178,
+    26,
+    21,
+    19
+   ],
+   "name": "The Saddle Below Ketter",
+   "biome": "heights",
+   "chapters": [
+    10
+   ]
+  },
+  "a2_spine_road": {
+   "rect": [
+    210,
+    38,
+    27,
+    19
+   ],
+   "name": "The High Road over the Spine Shoulder",
+   "biome": "heights",
+   "chapters": [
+    15
+   ]
+  },
+  "a3_spine_burning": {
+   "rect": [
+    312,
+    32,
+    37,
+    29
+   ],
+   "name": "Fires on the Spine",
+   "biome": "heights",
+   "chapters": [
+    27
+   ]
+  },
+  "a3_f_spine_gate": {
+   "rect": [
+    345,
+    64,
+    38,
+    30
+   ],
+   "name": "The Spine Gate",
+   "biome": "heights",
+   "chapters": [
+    28
+   ]
+  },
+  "a2_borderhills": {
+   "rect": [
+    338,
+    98,
+    28,
+    23
+   ],
+   "name": "The Unpaid's Hills",
+   "biome": "heights",
+   "chapters": [
+    19
+   ]
+  },
+  "a1_charcoal": {
+   "rect": [
+    90,
+    93,
+    20,
+    18
+   ],
+   "name": "The Charcoal Burners' Clearing",
+   "biome": "darkwood",
+   "chapters": [
+    7
+   ]
+  },
+  "a2_deerpark": {
+   "rect": [
+    28,
+    108,
+    27,
+    21
+   ],
+   "name": "Lauzon's Deer Park",
+   "biome": "darkwood",
+   "chapters": [
+    17
+   ]
+  },
+  "a2_tithebarn": {
+   "rect": [
+    44,
+    187,
+    23,
+    18
+   ],
+   "name": "The Tithe Barn at Oddley",
+   "biome": "thornwick",
+   "chapters": [
+    11
+   ]
+  },
+  "a1_beacon": {
+   "rect": [
+    262,
+    196,
+    21,
+    17
+   ],
+   "name": "The Beacon at Corvel Knap",
+   "biome": "crimson",
+   "chapters": [
+    7
+   ]
+  },
+  "a2_stonecircle": {
+   "rect": [
+    288,
+    212,
+    25,
+    23
+   ],
+   "name": "The Nine Women",
+   "biome": "crimson",
+   "chapters": [
+    17
+   ]
+  },
+  "a2_fairground": {
+   "rect": [
+    324,
+    203,
+    29,
+    22
+   ],
+   "name": "Drovers' Fair at Hatchmoor",
+   "biome": "crimson",
+   "chapters": [
+    19
+   ]
+  },
+  "a3_levy_camp": {
+   "rect": [
+    292,
+    250,
+    29,
+    24
+   ],
+   "name": "The Levy Camp at Wend",
+   "biome": "crimson",
+   "chapters": [
+    20
+   ]
+  },
+  "a3_crown_road": {
+   "rect": [
+    259,
+    238,
+    30,
+    24
+   ],
+   "name": "The Crown Road at Ivelbury",
+   "biome": "crimson",
+   "chapters": [
+    21
+   ]
+  },
+  "a3_treaty_field": {
+   "rect": [
+    330,
+    236,
+    35,
+    29
+   ],
+   "name": "The Treaty Field",
+   "biome": "crimson",
+   "chapters": [
+    26
+   ]
+  },
+  "a3_landgrant": {
+   "rect": [
+    370,
+    228,
+    35,
+    29
+   ],
+   "name": "The Partition of Corvel",
+   "biome": "crimson",
+   "chapters": [
+    26
+   ]
+  },
+  "a3_f_council": {
+   "rect": [
+    280,
+    277,
+    37,
+    30
+   ],
+   "name": "The Commons Council",
+   "biome": "crimson",
+   "chapters": [
+    28
+   ]
+  },
+  "a2_reedbeds": {
+   "rect": [
+    168,
+    285,
+    25,
+    22
+   ],
+   "name": "The Reedbeds at Coldharbour",
+   "biome": "fen",
+   "chapters": [
+    16
+   ]
+  },
+  "a2_peat": {
+   "rect": [
+    198,
+    295,
+    21,
+    18
+   ],
+   "name": "Low Sallow Cuttings",
+   "biome": "fen",
+   "chapters": [
+    9
+   ]
+  },
+  "a3_refuge": {
+   "rect": [
+    226,
+    286,
+    29,
+    24
+   ],
+   "name": "The Refuge in Sallow Cuttings",
+   "biome": "fen",
+   "chapters": [
+    20
+   ]
+  },
+  "a2_stilts": {
+   "rect": [
+    258,
+    310,
+    22,
+    19
+   ],
+   "name": "Stilt Houses of Merrin's Reach",
+   "biome": "fen",
+   "chapters": [
+    11
+   ]
+  }
+ }
+}

@@ -1,0 +1,7 @@
+oak {'prompt_s': 8.39, 'draw_s': 97.7, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+house_tile_front {'prompt_s': 7.99, 'draw_s': 95.93, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+house_tile_right {'prompt_s': 7.57, 'draw_s': 93.84, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+house_tile_long {'prompt_s': 7.56, 'draw_s': 93.96, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+house_thatch_front {'prompt_s': 8.2, 'draw_s': 97.29, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+house_thatch_right {'prompt_s': 7.68, 'draw_s': 95.17, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+house_thatch_long {'prompt_s': 7.64, 'draw_s': 95.0, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}

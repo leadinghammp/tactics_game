@@ -1,0 +1,40 @@
+# Corvel Knap. Hill with the beacon (X) at (10,1), stone circle on the west slope, dry stream bed y8-9, light horse from the east.
+# Deploy at the foot in the south-west.
+id: a1_beacon
+size: 21 17
+terrain:
+,,,,,,MMMMxMxxMMMMTT,
+,,t,,,MMMMxM..MMMM,,,
+,,,,TMhhhxhFhhxhMMC,,
+,t,,,Mhhhhhhhhhhh.t,,
+,,,tCMhhhhhhhh:.h.M,,
+,,,,CMhhhhhhhh:hh.M,,
+T,,tMhhhohhhhh::hhh.,
+,,,,,,xx.xhhhhh::::::
+,.o,,o....ohhh,,hh,,T
+.,,,,,xx.xhhh,hhh,ot,
+.,,s,ssssss,MMhssssss
+,,,s,ssssss,MM,sss,ss
+ssssss,,,,ssssss,t,o,
+,,,.,,,,,.,,.,.,,,,,,
+,,,,,o,,t,,,,,,,,,,,,
+,,,,,.t,,ot,,,,.,t,,,
+,,.,o,,,,,,,t,o,,,t,,
+marks:
+.....................
+.....................
+...........X.........
+.........r.B..r.....1
+..........m.m.......1
+.....................
+...........ch......k.
+.....................
+................k....
+.....................
+.....................
+.....................
+.....................
+PPP.................2
+PPPP..............k.2
+PPPP...........k....2
+.P...................

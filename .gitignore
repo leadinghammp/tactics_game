@@ -220,3 +220,31 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ── Fire & Wind, 2026-12-21: what stays out of this public repo ──
+# reference art and asset packs: never published (their licences, and the project's own rule)
+python/graphics/references_1118/
+python/graphics/references_1208/
+python/graphics/house_style/
+python/graphics/Fantasy Battle Pack/
+python/graphics/*Fantasy_Battle_Pack*.zip
+python/graphics/mannequin/template_free/
+# made by the build or by Godot
+package/game/
+godot/.godot/
+*.import
+# old, or made again by the tools (package/UNUSED_FILES.md, sections 1 and 2)
+python/asset_pipeline/_archive/
+python/graphics/_before_blend/
+python/graphics/_before_cliffs/
+python/graphics/new_character/cast_v[2-9]/
+python/graphics/new_character/cast_v1[0-9]/
+python/graphics/new_character/cast_v2[0-5]/
+*.bak
+python/graphics/world_map.png
+python/graphics/world_map_land.png
+python/graphics/audit_boring/
+python/graphics/geography_samples/
+python/graphics/movement_layers/
+python/graphics/map_previews/
+python/graphics/tileset_sheets/

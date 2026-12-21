@@ -1,0 +1,6 @@
+ysolde      Idle           clean  (max move 1.0)
+ysolde      Normal attack  backward 1  (max move 1.4)  [f20:lf]
+ysolde      Critical       backward 3  (max move 4.5)  [f5:an, f8:an, f9:ln]
+ysolde      Dodge          backward 6  (max move 21.2)  [f4:ln, f5:ln, f6:ln, f13:ln, f14:ln, f15:ln]
+ysolde      Hurt           clean  (max move 9.2)
+ysolde      Death          backward 1  (max move 9.2)  [f13:lf]

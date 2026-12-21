@@ -1,0 +1,6 @@
+wilhelmina  Idle           backward 10  (max move 0.7)  [f1:lf, f2:lf, f3:lf, f4:lf, f54:lf, f55:lf, f56:lf, f57:lf]
+wilhelmina  Normal attack  backward 18  (max move 8.5)  [f1:lf, f2:an, f3:an, f4:an, f5:an, f6:an, f7:an, f8:an]
+wilhelmina  Critical       backward 28  (max move 11.8)  [f3:an, f4:an, f5:an, f6:an, f7:an, f8:an, f9:an, f10:an]
+wilhelmina  Dodge          backward 1  (max move 20.1)  [f2:ln]
+wilhelmina  Hurt           backward 1  (max move 7.2)  [f13:lf]
+wilhelmina  Death          backward 2  (max move 9.5)  [f17:lf, f18:lf]

@@ -1,0 +1,46 @@
+# The Silver Tower (throne hall). Hall runs east-west: dais (F, X at the throne) at the WEST end behind steps (4,7-8);
+# nave x6-16 with a few pillars; north and south galleries behind pillar colonnades (y3, y12) with archers.
+# Chapel NW (door (5,2)), treasury SW (chests, door (5,13)). Deploy in the east vestibule x18-20.
+# Three ways: the double door (17,7-8) and straight up the nave (short, exposed to the guard line and archers);
+# the tower stair at (19,3) up to the north gallery, or (19,12) to the south gallery (long, pillar cover, archers).
+# Back gates (10-11,0) and (10-11,15) are the reinforcement doors.
+id: a3_f_throne
+size: 22 18
+terrain:
+##########GG##########
+#____#_______________#
+#____#_______________#
+#____+_______________#
+#____#I_I_I_I_I_I##S##
+######___________#___#
+#________________#___#
+#________I___I___#___#
+#FFFS____________+___#
+#FFFS____________+___#
+#________I___I___#___#
+#________________#___#
+######___________#___#
+#__cc#I_I_I_I_I_I##S##
+#c__c+_______________#
+#____#_______________#
+#____#_______________#
+##########GG##########
+marks:
+..........11..........
+......................
+......................
+..hc....r...r...g.....
+......................
+........r.............
+...........m......PPP.
+..................PPP.
+..Xc.g...m...g....PPP.
+.hBr.g.k.....g....PPP.
+......................
+...........m..........
+........r.............
+......................
+...m....r...r...g.....
+......................
+......................
+..........22..........

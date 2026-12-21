@@ -1,0 +1,118 @@
+{
+ "cavalier": {
+  "name": "Cavalier",
+  "group": "player"
+ },
+ "templar": {
+  "name": "Templar",
+  "group": "player"
+ },
+ "yeoman": {
+  "name": "Yeoman",
+  "group": "player"
+ },
+ "thaumaturge": {
+  "name": "Thaumaturge",
+  "group": "player"
+ },
+ "chaplain": {
+  "name": "Chaplain",
+  "group": "player"
+ },
+ "footpad": {
+  "name": "Footpad",
+  "group": "player"
+ },
+ "man_at_arms": {
+  "name": "Man-at-Arms",
+  "group": "player"
+ },
+ "savant": {
+  "name": "Savant",
+  "group": "player"
+ },
+ "artificer": {
+  "name": "Artificer",
+  "group": "player"
+ },
+ "soldier": {
+  "name": "Soldier",
+  "group": "enemy"
+ },
+ "fighter": {
+  "name": "Fighter",
+  "group": "enemy"
+ },
+ "knight": {
+  "name": "Knight",
+  "group": "enemy"
+ },
+ "archer": {
+  "name": "Archer",
+  "group": "enemy"
+ },
+ "rider": {
+  "name": "Rider",
+  "group": "enemy"
+ },
+ "mage": {
+  "name": "Mage",
+  "group": "enemy"
+ },
+ "cleric": {
+  "name": "Cleric",
+  "group": "enemy"
+ },
+ "thief": {
+  "name": "Thief",
+  "group": "enemy"
+ },
+ "sapper": {
+  "name": "Sapper",
+  "group": "enemy"
+ },
+ "brigand": {
+  "name": "Brigand",
+  "group": "enemy"
+ },
+ "warden": {
+  "name": "Warden",
+  "group": "enemy"
+ },
+ "villager": {
+  "name": "Villager",
+  "group": "npc"
+ },
+ "courier": {
+  "name": "Courier",
+  "group": "npc"
+ },
+ "wounded": {
+  "name": "Wounded",
+  "group": "npc"
+ },
+ "cart": {
+  "name": "Cart",
+  "group": "npc"
+ },
+ "worker": {
+  "name": "Worker",
+  "group": "npc"
+ },
+ "pilgrim": {
+  "name": "Pilgrim",
+  "group": "npc"
+ },
+ "clerk": {
+  "name": "Clerk",
+  "group": "npc"
+ },
+ "envoy": {
+  "name": "Envoy",
+  "group": "npc"
+ },
+ "deserter": {
+  "name": "Deserter",
+  "group": "npc"
+ }
+}

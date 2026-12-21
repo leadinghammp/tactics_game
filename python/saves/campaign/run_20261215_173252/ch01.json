@@ -1,0 +1,432 @@
+{
+ "version": 1,
+ "mode": "normal",
+ "seed": 73972,
+ "chapter": 1,
+ "belief": {
+  "ids": [
+   "leif",
+   "brisa",
+   "halden",
+   "corin",
+   "pip",
+   "tamsin",
+   "tobias"
+  ],
+  "weights": [
+   1.1,
+   1.1,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "qs": [
+   [
+    0.4125,
+    0.4125,
+    0.0875,
+    0.0875
+   ],
+   [
+    0.7,
+    0.10000000000000005,
+    0.1,
+    0.1
+   ],
+   [
+    0.050000000000000044,
+    0.85,
+    0.050000000000000044,
+    0.049999999999999996
+   ],
+   [
+    0.125,
+    0.375,
+    0.375,
+    0.125
+   ],
+   [
+    0.15,
+    0.15,
+    0.15000000000000002,
+    0.55
+   ],
+   [
+    0.4,
+    0.1,
+    0.1,
+    0.3999999999999999
+   ],
+   [
+    0.125,
+    0.12500000000000003,
+    0.6249999999999999,
+    0.12500000000000003
+   ]
+  ],
+  "yields": [
+   0.7,
+   0.55,
+   0.35,
+   0.65,
+   0.9,
+   0.7,
+   0.75
+  ]
+ },
+ "members": {
+  "leif": {
+   "key": "leif",
+   "status": "army",
+   "level": 1,
+   "exp": 0,
+   "stats": {
+    "hp": 21,
+    "strength": 6,
+    "magic": 0,
+    "skill": 7,
+    "speed": 7,
+    "luck": 4,
+    "defence": 5,
+    "resistance": 2
+   },
+   "inventory": [
+    "iron_sword",
+    "vulnerary"
+   ],
+   "joined": 1,
+   "fallen": null
+  },
+  "brisa": {
+   "key": "brisa",
+   "status": "army",
+   "level": 1,
+   "exp": 0,
+   "stats": {
+    "hp": 24,
+    "strength": 7,
+    "magic": 0,
+    "skill": 5,
+    "speed": 4,
+    "luck": 3,
+    "defence": 8,
+    "resistance": 2
+   },
+   "inventory": [
+    "iron_lance",
+    "vulnerary"
+   ],
+   "joined": 1,
+   "fallen": null
+  },
+  "halden": {
+   "key": "halden",
+   "status": "army",
+   "level": 1,
+   "exp": 0,
+   "stats": {
+    "hp": 24,
+    "strength": 7,
+    "magic": 0,
+    "skill": 5,
+    "speed": 4,
+    "luck": 3,
+    "defence": 10,
+    "resistance": 2
+   },
+   "inventory": [
+    "iron_lance",
+    "vulnerary"
+   ],
+   "joined": 1,
+   "fallen": null
+  },
+  "corin": {
+   "key": "corin",
+   "status": "army",
+   "level": 1,
+   "exp": 0,
+   "stats": {
+    "hp": 21,
+    "strength": 6,
+    "magic": 0,
+    "skill": 7,
+    "speed": 7,
+    "luck": 4,
+    "defence": 5,
+    "resistance": 2
+   },
+   "inventory": [
+    "iron_sword",
+    "vulnerary"
+   ],
+   "joined": 1,
+   "fallen": null
+  },
+  "pip": {
+   "key": "pip",
+   "status": "army",
+   "level": 1,
+   "exp": 0,
+   "stats": {
+    "hp": 19,
+    "strength": 5,
+    "magic": 0,
+    "skill": 8,
+    "speed": 6,
+    "luck": 4,
+    "defence": 3,
+    "resistance": 2
+   },
+   "inventory": [
+    "iron_bow",
+    "vulnerary"
+   ],
+   "joined": 1,
+   "fallen": null
+  },
+  "tamsin": {
+   "key": "tamsin",
+   "status": "army",
+   "level": 1,
+   "exp": 0,
+   "stats": {
+    "hp": 18,
+    "strength": 1,
+    "magic": 6,
+    "skill": 4,
+    "speed": 5,
+    "luck": 6,
+    "defence": 2,
+    "resistance": 6
+   },
+   "inventory": [
+    "heal_staff",
+    "vulnerary"
+   ],
+   "joined": 1,
+   "fallen": null
+  },
+  "tobias": {
+   "key": "tobias",
+   "status": "army",
+   "level": 1,
+   "exp": 0,
+   "stats": {
+    "hp": 18,
+    "strength": 4,
+    "magic": 0,
+    "skill": 8,
+    "speed": 9,
+    "luck": 7,
+    "defence": 2,
+    "resistance": 2
+   },
+   "inventory": [
+    "iron_dagger",
+    "vulnerary"
+   ],
+   "joined": 1,
+   "fallen": null
+  }
+ },
+ "houses": {
+  "arden": {
+   "stance": "allied",
+   "head": "leif",
+   "head_sector": 2,
+   "successors": [
+    {
+     "uid": "aurelie",
+     "offset": 1,
+     "side": -1,
+     "in_army": false
+    },
+    {
+     "uid": "ottmar_arden",
+     "offset": 2,
+     "side": 1,
+     "in_army": false
+    }
+   ]
+  },
+  "ashford": {
+   "stance": "hostile",
+   "head": "brisa",
+   "head_sector": 1,
+   "successors": [
+    {
+     "uid": "tjalda",
+     "offset": 0,
+     "side": 1,
+     "in_army": false
+    },
+    {
+     "uid": "folkmar_ashford",
+     "offset": 0,
+     "side": 1,
+     "in_army": false
+    }
+   ]
+  },
+  "corve": {
+   "stance": "allied",
+   "head": "darius",
+   "head_sector": 2,
+   "successors": [
+    {
+     "uid": "radmila",
+     "offset": 0,
+     "side": 1,
+     "in_army": false
+    },
+    {
+     "uid": "bogdan_corve",
+     "offset": 1,
+     "side": 1,
+     "in_army": false
+    }
+   ]
+  },
+  "meridan": {
+   "stance": "allied",
+   "head": "kaida",
+   "head_sector": 6,
+   "successors": [
+    {
+     "uid": "rosalia",
+     "offset": 0,
+     "side": 1,
+     "in_army": false
+    },
+    {
+     "uid": "joan_meridan",
+     "offset": 1,
+     "side": -1,
+     "in_army": false
+    }
+   ]
+  },
+  "quenby": {
+   "stance": "allied",
+   "head": "ilsa",
+   "head_sector": 7,
+   "successors": [
+    {
+     "uid": "bertrande",
+     "offset": 0,
+     "side": 1,
+     "in_army": false
+    },
+    {
+     "uid": "arnaut_quenby",
+     "offset": 2,
+     "side": -1,
+     "in_army": false
+    }
+   ]
+  },
+  "ivel": {
+   "stance": "allied",
+   "head": "soraya",
+   "head_sector": 0,
+   "successors": [
+    {
+     "uid": "darab",
+     "offset": 0,
+     "side": 1,
+     "in_army": false
+    },
+    {
+     "uid": "shirin_ivel",
+     "offset": 1,
+     "side": 1,
+     "in_army": false
+    }
+   ]
+  },
+  "merrin": {
+   "stance": "allied",
+   "head": "varek",
+   "head_sector": 6,
+   "successors": [
+    {
+     "uid": "edith",
+     "offset": 0,
+     "side": 1,
+     "in_army": false
+    },
+    {
+     "uid": "wulfric_merrin",
+     "offset": 1,
+     "side": -1,
+     "in_army": false
+    }
+   ]
+  }
+ },
+ "factions": {
+  "stance": {
+   "imperium": "hostile",
+   "ninth_span": "wavering",
+   "held_chairs": "wavering",
+   "unpaid": "wavering",
+   "doorward": "wavering",
+   "naming_office": "wavering",
+   "crown": "allied",
+   "free_cities": "wavering",
+   "wreckers": "hostile",
+   "villagers": "allied"
+  },
+  "strength": {
+   "imperium": 90,
+   "ninth_span": 60,
+   "held_chairs": 60,
+   "unpaid": 55,
+   "doorward": 70,
+   "naming_office": 40,
+   "crown": 40,
+   "free_cities": 60,
+   "wreckers": 30,
+   "villagers": 20
+  },
+  "regard": {
+   "imperium": 0,
+   "ninth_span": 0,
+   "held_chairs": 0,
+   "unpaid": 0,
+   "doorward": 0,
+   "naming_office": 0,
+   "crown": 0,
+   "free_cities": 0,
+   "wreckers": 0,
+   "villagers": 0
+  }
+ },
+ "supports": {
+  "halden|leif": 3,
+  "brisa|pip": 3,
+  "corin|halden": 3,
+  "halden|tamsin": 3,
+  "corin|pip": 3,
+  "corin|tobias": 3,
+  "tamsin|tobias": 3
+ },
+ "history": [
+  [
+   "chapter",
+   1,
+   "*",
+   "a1_mill",
+   "escape",
+   true,
+   2
+  ]
+ ],
+ "choices": {},
+ "trails": {},
+ "game_over": false,
+ "over_reason": ""
+}

@@ -1,0 +1,63 @@
+{
+ "sheet": "varek_sheet.png",
+ "title": "Varek - spellblade",
+ "cell": [
+  200,
+  104
+ ],
+ "anchor": [
+  30,
+  100
+ ],
+ "frame_ms": 40,
+ "enemy_centre_x": 155,
+ "rows": [
+  {
+   "name": "stand",
+   "row": 0,
+   "frames": 38,
+   "loop": true,
+   "hit_frames": []
+  },
+  {
+   "name": "attack",
+   "row": 1,
+   "frames": 37,
+   "loop": false,
+   "hit_frames": [
+    25
+   ]
+  },
+  {
+   "name": "critical",
+   "row": 2,
+   "frames": 59,
+   "loop": false,
+   "hit_frames": [
+    23,
+    38
+   ]
+  },
+  {
+   "name": "dodge",
+   "row": 3,
+   "frames": 8,
+   "loop": false,
+   "hit_frames": []
+  },
+  {
+   "name": "hurt",
+   "row": 4,
+   "frames": 8,
+   "loop": false,
+   "hit_frames": []
+  },
+  {
+   "name": "death",
+   "row": 5,
+   "frames": 31,
+   "loop": false,
+   "hit_frames": []
+  }
+ ]
+}

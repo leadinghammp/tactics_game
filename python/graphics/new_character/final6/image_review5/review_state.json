@@ -1,0 +1,24 @@
+{
+  "title": "Round 5: Varek and Ragnar with arms",
+  "limit": 20,
+  "created": "2026-11-18T16:37:27",
+  "finished": true,
+  "items": [
+    {
+      "n": 1,
+      "image": "final6/m_varek_4x.png",
+      "label": "Varek",
+      "decision": "approve",
+      "comment": "",
+      "at": "2026-11-18T16:37:27"
+    },
+    {
+      "n": 2,
+      "image": "final6/m_ragnar_4x.png",
+      "label": "Ragnar",
+      "decision": "approve",
+      "comment": "",
+      "at": "2026-11-18T16:37:27"
+    }
+  ]
+}

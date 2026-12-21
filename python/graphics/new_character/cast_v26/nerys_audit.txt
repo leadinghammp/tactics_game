@@ -1,0 +1,6 @@
+nerys       Idle           clean  (max move 0.5)
+nerys       Normal attack  backward 2  (max move 9.3)  [f4:an, f6:lf]
+nerys       Critical       backward 5  (max move 27.5)  [f4:lf, f20:an, f22:lf, f32:lf, f33:lf]
+nerys       Dodge          backward 2  (max move 26.5)  [f9:lf, f12:ln]
+nerys       Hurt           clean  (max move 8.9)
+nerys       Death          pieces 3  (max move 19.6)  [f11:piece, f12:piece, f13:piece]

@@ -1,0 +1,6 @@
+corin       Idle           clean  (max move 0.7)
+corin       Normal attack  backward 9  (max move 21.2)  [f4:an, f5:an, f6:an, f7:an, f8:an, f9:an, f10:an, f12:af]
+corin       Critical       backward 12  (max move 26.6)  [f3:an, f4:an, f5:an, f6:an, f7:an, f8:lf, f8:an, f13:an]
+corin       Dodge          backward 1  (max move 20.6)  [f13:ln]
+corin       Hurt           clean  (max move 11.5)
+corin       Death          backward 4  (max move 23.5)  [f6:af, f9:af, f10:af, f11:af]

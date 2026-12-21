@@ -39,6 +39,17 @@ TILE_SHEET_PATHS = [
 
 # ── Unit Sprite Configuration ──────────────────────────────────────
 
+# human_sprites.png layout (1536×1024):
+# - 8 rows: 6 infantry (16×16) + 2 mounted (32×32)
+# - Walk frames: x=215, 375, 540, 700 (spacing ~162px)
+# - Attack frames: x=1130, 1325 (spacing ~200px, only 2 frames found)
+# - Vertical spacing: 122px per row, sprite center at y_row*122+60
+
+SPRITE_WALK_FRAME_X = [215, 375, 540, 700]
+SPRITE_ATTACK_FRAME_X = [1130, 1325]
+SPRITE_ROW_Y_CENTER = 60
+SPRITE_ROW_H = 122
+
 # sprite_key -> (row_index, frame_size)
 SPRITE_KEY_MAP = {
     "Swordsman":     (0, 16),
@@ -54,7 +65,7 @@ SPRITE_KEY_MAP = {
 # Animation names and their frame counts
 ANIM_FRAMES = {
     "walk":   4,
-    "attack": 3,
+    "attack": 2,  # Only 2 frames in spritesheet
 }
 
 # ── Tile Configuration ─────────────────────────────────────────────
@@ -157,43 +168,27 @@ class AssetRegistry:
             self._cache[cache_key] = None
             return None
 
-        # Clamp frame index
-        frame = min(frame, max_frames - 1)
-
-        # Calculate the bounding box for this frame
-        # Based on visual inspection:
-        # - Walk section: left side, 4 frames per character
-        # - Attack section: right side, 3 frames per character
-        # - Each frame is in a grid cell with padding
-        
-        cell_width = 64   # Width of each frame cell (frame + borders/padding)
-        cell_height = 64  # Height of each frame cell (frame + borders/padding)
-        
-        # Row position (vertical)
-        row_y = row_idx * cell_height
-        
-        # Column position depends on animation
+        # Get the frame center X coordinate
         if anim == "walk":
-            col_x = frame * cell_width
+            frame_x = SPRITE_WALK_FRAME_X[frame]
         elif anim == "attack":
-            # Attack frames are on the right side, after walk frames
-            # Assuming 4 walk frames take up ~256 pixels
-            col_x = (4 * cell_width) + (frame * cell_width)
+            frame_x = SPRITE_ATTACK_FRAME_X[frame]
         else:
             self._cache[cache_key] = None
             return None
 
-        # Center the frame within the cell (account for padding)
-        padding = (cell_width - frame_size) // 2
-        x = col_x + padding
-        y = row_y + padding
+        # Calculate Y position (row center)
+        frame_y = row_idx * SPRITE_ROW_H + SPRITE_ROW_Y_CENTER
+        
+        # Extract sprite centered at frame_x, frame_y
+        x = frame_x - frame_size // 2
+        y = frame_y - frame_size // 2
 
         try:
             surf = self._sprite_sheet.subsurface(pygame.Rect(x, y, frame_size, frame_size))
             self._cache[cache_key] = surf
             return surf
-        except (ValueError, pygame.error) as e:
-            # subsurface failed (likely out of bounds)
+        except (ValueError, pygame.error):
             self._cache[cache_key] = None
             return None
 

@@ -1,0 +1,40 @@
+{
+  "title": "Round 4: three-quarter redo",
+  "limit": 20,
+  "created": "2026-11-18T16:16:43",
+  "finished": true,
+  "items": [
+    {
+      "n": 1,
+      "image": "final6/f_kaida_4x.png",
+      "label": "Kaida",
+      "decision": "approve",
+      "comment": "",
+      "at": "2026-11-18T16:16:43"
+    },
+    {
+      "n": 2,
+      "image": "final6/m_idris_4x.png",
+      "label": "Idris",
+      "decision": "approve",
+      "comment": "",
+      "at": "2026-11-18T16:16:44"
+    },
+    {
+      "n": 3,
+      "image": "final6/m_varek_4x.png",
+      "label": "Varek",
+      "decision": "reject",
+      "comment": "",
+      "at": "2026-11-18T16:16:44"
+    },
+    {
+      "n": 4,
+      "image": "final6/m_ragnar_4x.png",
+      "label": "Ragnar",
+      "decision": "reject",
+      "comment": "",
+      "at": "2026-11-18T16:16:44"
+    }
+  ]
+}

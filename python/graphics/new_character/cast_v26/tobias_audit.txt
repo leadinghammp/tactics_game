@@ -1,0 +1,6 @@
+tobias      Idle           clean  (max move 0.7)
+tobias      Normal attack  pieces 1  (max move 28.3)  [f14:piece]
+tobias      Critical       pieces 1, backward 5  (max move 33.0)  [f18:piece, f8:lf, f13:lf, f14:af, f20:lf, f25:lf]
+tobias      Dodge          backward 1  (max move 27.1)  [f4:ln]
+tobias      Hurt           clean  (max move 9.1)
+tobias      Death          backward 1  (max move 8.7)  [f7:lf]

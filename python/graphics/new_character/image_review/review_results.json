@@ -1,0 +1,24 @@
+{
+  "title": "Ilsa final + cast portraits (2026-11-18)",
+  "limit": 20,
+  "created": "2026-11-18T09:56:50",
+  "finished": true,
+  "items": [
+    {
+      "n": 1,
+      "image": "portrait/ilsa_final_native_4x.png",
+      "label": "Ilsa Verrane, Saffron Duelist",
+      "decision": "revise",
+      "comment": "arms need more definition",
+      "at": "2026-11-18T10:01:16"
+    },
+    {
+      "n": 2,
+      "image": "cast_finished/f_brisa_3_4x.png",
+      "label": "Brisa Quill, knight",
+      "decision": "revise",
+      "comment": "some missing outline and int4rnal pixels",
+      "at": "2026-11-18T10:01:16"
+    }
+  ]
+}

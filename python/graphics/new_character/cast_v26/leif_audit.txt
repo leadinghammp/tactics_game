@@ -1,0 +1,6 @@
+leif        Idle           clean  (max move 1.0)
+leif        Normal attack  backward 6  (max move 14.8)  [f10:an, f12:an, f13:an, f14:an, f15:an, f29:lf]
+leif        Critical       backward 6  (max move 30.6)  [f1:ln, f4:ln, f17:an, f18:an, f19:an, f33:lf]
+leif        Dodge          backward 2  (max move 20.3)  [f5:ln, f12:ln]
+leif        Hurt           clean  (max move 10.5)
+leif        Death          pieces 1, backward 2  (max move 18.4)  [f13:piece, f8:lf, f9:lf]

@@ -1,0 +1,24 @@
+{
+  "title": "Darius side slash, round 1",
+  "limit": 20,
+  "created": "2026-11-18T18:33:04",
+  "finished": true,
+  "items": [
+    {
+      "n": 1,
+      "image": "sprites/darius/darius_slash.gif",
+      "label": "Slash gif",
+      "decision": "revise",
+      "comment": "the motion of the sword and shield are correct, but the pixels that make up the human and their limbs are all messy and incorrect. In some frames the limbs are missing or the head has shifted too much.",
+      "at": "2026-11-18T18:33:04"
+    },
+    {
+      "n": 2,
+      "image": "sprites/darius/darius_slash_strip.png",
+      "label": "Slash strip",
+      "decision": "revise",
+      "comment": "",
+      "at": "2026-11-18T18:33:04"
+    }
+  ]
+}

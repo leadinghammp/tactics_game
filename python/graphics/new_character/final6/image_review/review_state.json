@@ -1,0 +1,72 @@
+{
+  "title": "Medieval-first 18 portraits, 144x120 (final6)",
+  "limit": 20,
+  "created": "2026-11-18T14:53:19",
+  "finished": true,
+  "items": [
+    {
+      "n": 1,
+      "image": "final6/m_ragnar_4x.png",
+      "label": "Ragnar Stormhold",
+      "decision": "revise",
+      "comment": "needs arms",
+      "at": "2026-11-18T14:53:19"
+    },
+    {
+      "n": 2,
+      "image": "final6/m_varek_4x.png",
+      "label": "Varek Thorne",
+      "decision": "revise",
+      "comment": "needs arms and detailed chest area. Looks too vampiric, change style.",
+      "at": "2026-11-18T14:53:19"
+    },
+    {
+      "n": 3,
+      "image": "final6/m_leif_4x.png",
+      "label": "Leif Aldren",
+      "decision": "revise",
+      "comment": "the clothes are not very detailed",
+      "at": "2026-11-18T14:53:20"
+    },
+    {
+      "n": 4,
+      "image": "final6/f_wilhelmina_4x.png",
+      "label": "Mother Wilhelmina",
+      "decision": "revise",
+      "comment": "looks too modern in the face/glasses",
+      "at": "2026-11-18T14:53:20"
+    },
+    {
+      "n": 5,
+      "image": "final6/m_darius_4x.png",
+      "label": "Darius Okoro",
+      "decision": "revise",
+      "comment": "small artifacts at the bottom of the image",
+      "at": "2026-11-18T14:53:20"
+    },
+    {
+      "n": 6,
+      "image": "final6/f_kaida_4x.png",
+      "label": "Kaida Rowe",
+      "decision": "revise",
+      "comment": "small artifacts near hair, previous iterations looked better",
+      "at": "2026-11-18T14:53:20"
+    },
+    {
+      "n": 7,
+      "image": "final6/m_pip_4x.png",
+      "label": "Pip Marrow",
+      "decision": "revise",
+      "comment": "weird artifact near head",
+      "at": "2026-11-18T14:53:20"
+    },
+    {
+      "n": 8,
+      "image": "final6/m_halden_4x.png",
+      "label": "Halden Voss",
+      "decision": "revise",
+      "comment": "previous iteration looked better",
+      "at": "2026-11-18T14:53:20"
+    }
+  ]
+}

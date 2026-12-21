@@ -1,0 +1,45 @@
+# The Silver Tower Stair. Three terraced courts climb north to the tower door (X, top).
+# Zones are the three courts; deploy in the forecourt south, outside every zone.
+# Short way: postern door at x=4 then the west gate, under the lower court's archers.
+# Long way: the east gate, across the pillared court to the stairs; cover, more guards.
+id: a3_tower_stair
+size: 19 17
+zone lower: 0 9 19 6
+zone middle: 0 4 19 5
+zone upper: 0 0 19 4
+terrain:
+#######_++__#######
+#I..__.......__..I#
+#H....I.xx..I..t.H#
+#.t...............#
+#######S#######G###
+.H.....I.....I...t.
+..t......x.........
+.:::::::::::::::::.
+.H..t..........t.H.
+###G#####S#########
+#.H..I.......I..H.#
+#..x.........x...x#
+#....##..........x#
+#..t.##........t..#
+####+##########G###
+H,.::::::::::::...H
+.,..........:::...,
+marks:
+........XX.........
+....r....B...c.....
+.....m..........h..
+.......g....m..g...
+...................
+................h..
+1......r......c...2
+1....m......m.....2
+...g.....g.........
+...................
+.........r..r......
+................m..
+...................
+..........m....g...
+...................
+..PPPPP............
+.PPPPPPP...........

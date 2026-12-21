@@ -1,0 +1,265 @@
+{
+  "name": "tactics_game house style",
+  "version": "0.1",
+  "notes": "Machine-readable half of ART_STYLE.md. pixel_tools.py reads this with --style. Change values here, then regenerate the master palette with `pixel_tools.py master --style art_style.json`.",
+  "canvas": {
+    "window": [
+      1280,
+      720
+    ],
+    "virtual": [
+      640,
+      360
+    ],
+    "scale": 2,
+    "tile": 32,
+    "light_direction": "top-left, fixed for sprites, tiles and portraits"
+  },
+  "figures": {
+    "map_unit": {
+      "cell": 32,
+      "height_px": {
+        "small": 22,
+        "standard": 26,
+        "heavy": 30
+      },
+      "head_ratio": 2.5,
+      "eye_px": 2,
+      "max_colors": 16,
+      "ramp_steps": 3,
+      "margin_bottom": 2
+    },
+    "battle_unit": {
+      "cell": 64,
+      "height_px": {
+        "small": 48,
+        "standard": 56,
+        "heavy": 62
+      },
+      "head_ratio": 3.5,
+      "eye_px": 3,
+      "max_colors": 22,
+      "ramp_steps": 4,
+      "margin_bottom": 4
+    },
+    "portrait": {
+      "content": [
+        80,
+        96
+      ],
+      "cell": [
+        96,
+        96
+      ],
+      "view": "three-quarter, faces inward toward the other speaker",
+      "max_colors": 24,
+      "ramp_steps": 4,
+      "brightest_step_only_on": [
+        "eyes",
+        "metal",
+        "rim highlights"
+      ]
+    },
+    "budget_note": "v0.2 (2026-11-14): budgets raised from 10/14/20 after the first generated set measured 19-27 per sheet. A whole sheet (all facings, far-limb tones, weapon, accent) needs ~3 tones x 6-8 materials; the old numbers described one frame, not one sheet.",
+    "minimug": {
+      "cell": 32,
+      "max_colors": 10
+    },
+    "emotion_frames": {
+      "cell": [
+        32,
+        16
+      ],
+      "grid": 8,
+      "layers": {
+        "brows": 3,
+        "eyes": 5,
+        "mouths": 5
+      }
+    },
+    "tile": {
+      "cell": 32,
+      "max_colors_per_tileset": 32,
+      "grade": {"value": 0.94, "saturation": 0.82},
+      "dither": "2x2 ordered only, on areas larger than one tile (water, fog, long shadows)"
+    }
+  },
+  "palette": {
+    "master_png": "python/graphics/master_palette.png",
+    "master_json": "python/graphics/master_palette.json",
+    "ramp": {
+      "steps": 5,
+      "light": 1,
+      "shadow_hue_target": 262,
+      "shadow_pull": 0.35,
+      "light_hue_target": 45,
+      "light_pull": 0.25,
+      "sat_mult": 1.25,
+      "val_mult": 0.42,
+      "light_step_mult": 1.5,
+      "light_desat": 0.2,
+      "comment": "steps: total tones per family; light: tones above the base; shadows pull hue toward shadow_hue_target by shadow_pull, lights toward light_hue_target by light_pull; the darkest tone has val_mult of the base luminance and the shade steps are even in greyscale; the light step may be light_step_mult times a shade step"
+    },
+    "families": {
+      "skin_fair": "#E8B48C",
+      "skin_deep": "#A66A48",
+      "ember": "#E2603E",
+      "gold": "#E7BE5E",
+      "jade": "#4E9E78",
+      "cerulean": "#3E86C8",
+      "gale": "#9FD6CC",
+      "plum": "#944068",
+      "umber": "#8A5A34",
+      "slate": "#7A8696"
+    },
+    "neutrals": {
+      "from": "#F4ECDF",
+      "to": "#221C33",
+      "steps": 8,
+      "name": "ink"
+    },
+    "forbid": [
+      "#000000",
+      "#FFFFFF"
+    ],
+    "outline": "v0.3 (2026-11-16): full outline on every side in the material's darkest step; four tones per material (highlight rim on the lit edge, base, shade band, line); highlight rims on hair, metal, eyes and blades. The v0.1 dropped-lit-side rule was withdrawn after comparison with Fire Emblem and Chrono Trigger showed it reads soft at 26-64 px.",
+    "skin_rule": "skin_fair / skin_deep steps are used only for skin, never for cloth, wood or leather",
+    "faction": {
+      "method": "team ring under the unit + one reserved accent slot (sash, cape lining, scarf); personal palettes are never swapped wholesale",
+      "player": "gold",
+      "enemy": "plum",
+      "ally": "jade",
+      "neutral": "slate"
+    },
+    "elements": {
+      "fire": "ember",
+      "water": "cerulean",
+      "wind": "gale",
+      "earth": "umber",
+      "dark": "plum",
+      "light": "gold"
+    }
+  },
+  "motion": {
+    "ticks_per_second": 60,
+    "rule": "long holds, fast actions; mass stays put in idle and only blink, hair, cloth and rim highlights move",
+    "idle": {
+      "frames": 2,
+      "ticks": [
+        40,
+        8
+      ]
+    },
+    "walk": {
+      "frames": 4,
+      "ticks": [
+        7,
+        7,
+        7,
+        7
+      ]
+    },
+    "attack": {
+      "frames": 5,
+      "ticks": [
+        14,
+        2,
+        4,
+        3,
+        8
+      ],
+      "hit_frame": 2,
+      "smear_frame": 1
+    },
+    "critical": {
+      "frames": 6,
+      "ticks": [
+        20,
+        2,
+        2,
+        4,
+        3,
+        8
+      ],
+      "hit_frame": 3,
+      "flash": true
+    },
+    "hurt": {
+      "frames": 2,
+      "ticks": [
+        4,
+        8
+      ]
+    },
+    "dodge": {
+      "frames": 3,
+      "ticks": [
+        3,
+        10,
+        4
+      ]
+    },
+    "death": {
+      "frames": 3,
+      "ticks": [
+        6,
+        6,
+        6
+      ],
+      "then": "palette fades to ink over 24 ticks, then alpha drops"
+    }
+  },
+  "sheets": {
+    "map": {
+      "cell": 32,
+      "cols": 8,
+      "rows": [
+        "idle",
+        "walk",
+        "attack",
+        "hurt",
+        "death"
+      ],
+      "facings": [
+        "down",
+        "side",
+        "up"
+      ],
+      "anchor": "bottom-center"
+    },
+    "battle": {
+      "cell": 64,
+      "cols": 8,
+      "rows": [
+        "stand",
+        "attack",
+        "critical",
+        "dodge",
+        "hurt",
+        "death"
+      ],
+      "anchor": "bottom-center"
+    },
+    "portrait": {
+      "cell": [
+        96,
+        96
+      ],
+      "content": [
+        80,
+        96
+      ],
+      "then": "32x32 minimug, then 32x16 emotion cells on the 8 px grid"
+    },
+    "alpha": "0 or 255 only; no soft shadows (the team ring replaces the drop shadow)",
+    "format": "png (mandatory user rule, 2026-11-29; replaces the earlier jpg rule): real transparency, alpha 0 or 255; the key colour #FF00FF stays in the RGB of transparent pixels so colour-keying loaders keep working",
+    "key_color": "#FF00FF",
+    "atlas": "a .json with the same basename sits next to every sheet"
+  },
+  "check": {
+    "max_colors_default": 10,
+    "allow_alpha": [],
+    "baseline_tolerance": 1,
+    "require_master_palette": true
+  }
+}

@@ -1,0 +1,6 @@
+maren       Idle           backward 10  (max move 0.7)  [f1:lf, f2:lf, f3:lf, f4:lf, f32:lf, f33:lf, f34:lf, f35:lf]
+maren       Normal attack  backward 4  (max move 1.5)  [f16:lf, f17:lf, f18:lf, f19:lf]
+maren       Critical       backward 9  (max move 2.9)  [f4:an, f7:lf, f8:lf, f9:lf, f10:lf, f20:lf, f26:lf, f27:lf]
+maren       Dodge          backward 2  (max move 24.1)  [f4:lf, f10:lf]
+maren       Hurt           clean  (max move 9.5)
+maren       Death          backward 6  (max move 12.1)  [f1:lf, f9:lf, f13:lf, f14:lf, f15:lf, f16:lf]

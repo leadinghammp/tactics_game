@@ -1,0 +1,6 @@
+soraya      Idle           clean  (max move 0.6)
+soraya      Normal attack  backward 7  (max move 10.6)  [f2:an, f3:an, f4:an, f5:an, f6:an, f7:an, f8:an]
+soraya      Critical       backward 12  (max move 17.8)  [f3:an, f4:an, f5:an, f6:an, f7:an, f8:an, f9:an, f10:an]
+soraya      Dodge          backward 4  (max move 22.3)  [f4:lf, f5:lf, f9:lf, f16:lf]
+soraya      Hurt           clean  (max move 15.6)
+soraya      Death          backward 1  (max move 11.5)  [f4:lf]

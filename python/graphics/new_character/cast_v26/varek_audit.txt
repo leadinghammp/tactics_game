@@ -1,0 +1,6 @@
+varek       Idle           clean  (max move 0.4)
+varek       Normal attack  backward 2  (max move 10.3)  [f3:an, f4:an]
+varek       Critical       backward 1  (max move 11.5)  [f12:an]
+varek       Dodge          backward 2  (max move 24.6)  [f9:ln, f17:lf]
+varek       Hurt           clean  (max move 9.5)
+varek       Death          backward 1  (max move 13.7)  [f10:lf]

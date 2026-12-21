@@ -1,0 +1,47 @@
+# The High Road over the Spine Shoulder. Road legs: A y=12 (x0-11), up x=11, B y=9 (x11 west to 4), up x=4, C y=6 (x4-12) through the toll-shelter x6-10,y4-8,
+# then the gorge (x13-15, cliffs) crossed by the rope bridge at y=6; east of it the road runs x=21 north to Z (north edge) with the column on the slope.
+# Zones: scree x2-12,y0-4 (Unpaid, high ground above leg C); column x16-23,y3-13 (Imperium). Deploy SW.
+id: a2_spine_road
+size: 27 19
+zone scree: 2 0 13 10
+zone column: 18 7 9 12
+terrain:
+x***M**MMM***x*CCC******:**
+x***M**MMM***x*CCC******:**
+Mxx**x*x.x****xCCCMM****:**
+M****x*x.x****xCCCMM****:**
+Mxx**x*x.x****xCCCMM****:**
+*******MM*****xCCC***MM*:*M
+******xMM*****xCCC***MM*:*M
+MMM******x*x***CCCMM****:**
+MMM******x.x***CCCMM****:**
+*MMM*x#######**CCC******:**
+hMMhxx#_____#xhCCCxx.T.x:xT
+xMM.::+_____+::bbb:::::::T.
+h.x.:.#__o__#..CCC.....x..x
+..x.:.#######.xCCC.T.xhT.x.
+x..T::::::::::.CCCxxTx.x.tx
+.....T...T..T:.CCCT..x.T...
+.....T.xx.xx.:TCCCT...T.xxT
+....::::::::::.CCCTt.t.x.T.
+....x....xxxT..CCC..T.x...T
+marks:
+.......................ZZZ.
+.......................ZZZ.
+...r...r.....r.............
+...........................
+...........................
+.........c.................
+...........................
+.....m......m.g.....r......
+...........................
+........................g..
+....................m.B..h.
+..................g.....c..
+....n................m.m...
+....nn...................r.
+.....................r.....
+......................k...1
+PPPP......................1
+PPPP......................1
+PPPP.......................

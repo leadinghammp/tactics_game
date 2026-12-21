@@ -1,0 +1,48 @@
+{
+  "cell": [
+    91,
+    60
+  ],
+  "origin_in_128_cell": [
+    17,
+    27
+  ],
+  "rows": [
+    {
+      "name": "Idle",
+      "row": 0,
+      "frames": 10,
+      "ms_per_frame": 100
+    },
+    {
+      "name": "Normal attack",
+      "row": 1,
+      "frames": 10,
+      "ms_per_frame": 70
+    },
+    {
+      "name": "Critical",
+      "row": 2,
+      "frames": 14,
+      "ms_per_frame": 70
+    },
+    {
+      "name": "Dodge",
+      "row": 3,
+      "frames": 6,
+      "ms_per_frame": 80
+    },
+    {
+      "name": "Hurt",
+      "row": 4,
+      "frames": 6,
+      "ms_per_frame": 80
+    },
+    {
+      "name": "Death",
+      "row": 5,
+      "frames": 7,
+      "ms_per_frame": 90
+    }
+  ]
+}

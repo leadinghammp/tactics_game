@@ -1,0 +1,124 @@
+# Map-sprite kernels. Every frame of a class goes through in one call.
+
+# Layers of palette indices (0 = empty), back to front. A layer with edge[l] = 1 gets a one-pixel outline in
+# colour `ink`, drawn over whatever is behind it, so an arm stays separate from the body it crosses.
+kernel compose(layers: f32[F, L, H, W], edge: f32[L], pal: f32[P, 3], ink: f32) -> rgba: f32[F, H, W, 4] {
+    o[f, l, y, x] = select(layers[f, l, y, x] > 0.5, layers[f, l, y, x],
+                    select(edge[l] * max(max(layers[f, l, y - 1, x] ?? 0.0, layers[f, l, y + 1, x] ?? 0.0),
+                                         max(layers[f, l, y, x - 1] ?? 0.0, layers[f, l, y, x + 1] ?? 0.0)) > 0.5, ink, 0.0))
+    front[f, y, x] = max[l] select(o[f, l, y, x] > 0.5, l * 100.0 + o[f, l, y, x], 0.0)
+    idx[f, y, x] = front[f, y, x] - 100.0 * floor(front[f, y, x] / 100.0)
+    rgba[f, y, x, c] = select(idx[f, y, x] > 0.5, select(c < 3, pal[idx[f, y, x] - 1.0, c] ?? 0.0, 1.0), 0.0)
+}
+
+# Any RGBA frames -> nearest palette colour, alpha 0 or 1. No resampling.
+kernel lock(img: f32[F, H, W, 4], pal: f32[P, 3]) -> out: f32[F, H, W, 4] {
+    q[f, y, x] = argmin[p] sum[c < 3] (img[f, y, x, c] - pal[p, c]) * (img[f, y, x, c] - pal[p, c])
+    out[f, y, x, c] = select(img[f, y, x, 3] > 0.5, select(c < 3, pal[q[f, y, x], c] ?? 0.0, 1.0), 0.0)
+}
+
+# Voxel frames -> one image each, seen from +z. A voxel is colour + 100 * part, 0 empty. lines[f] = 1 draws a dark
+# line where a clearly nearer part crosses another. Then a one-pixel silhouette outline in colour `ink`.
+kernel view(vol: f32[F, Z, H, W], lines: f32[F], pal: f32[P, 3], ink: f32) -> rgba: f32[F, H, W, 4] {
+    d[f, y, x] = max[z] select(vol[f, z, y, x] > 0.5, z + 1.0, 0.0)
+    v[f, y, x] = select(d[f, y, x] > 0.5, vol[f, d[f, y, x] - 1.0, y, x], 0.0)
+    part[f, y, x] = floor(v[f, y, x] / 100.0)
+    near[f, y, x] = max(max(select(abs(floor((v[f, y - 1, x] ?? 0.0) / 100.0) - part[f, y, x]) > 0.5, d[f, y - 1, x] ?? 0.0, 0.0),
+                            select(abs(floor((v[f, y + 1, x] ?? 0.0) / 100.0) - part[f, y, x]) > 0.5, d[f, y + 1, x] ?? 0.0, 0.0)),
+                        max(select(abs(floor((v[f, y, x - 1] ?? 0.0) / 100.0) - part[f, y, x]) > 0.5, d[f, y, x - 1] ?? 0.0, 0.0),
+                            select(abs(floor((v[f, y, x + 1] ?? 0.0) / 100.0) - part[f, y, x]) > 0.5, d[f, y, x + 1] ?? 0.0, 0.0)))
+    c[f, y, x] = select(v[f, y, x] > 0.5,
+                        select(lines[f] * (near[f, y, x] - d[f, y, x]) > 2.5, ink, v[f, y, x] - 100.0 * part[f, y, x]),
+                        select(max(max(v[f, y - 1, x] ?? 0.0, v[f, y + 1, x] ?? 0.0),
+                                   max(v[f, y, x - 1] ?? 0.0, v[f, y, x + 1] ?? 0.0)) > 0.5, ink, 0.0))
+    rgba[f, y, x, k] = select(c[f, y, x] > 0.5, select(k < 3, pal[c[f, y, x] - 1.0, k] ?? 0.0, 1.0), 0.0)
+}
+
+# Voxel frames -> the nearest voxel per pixel, packed as (depth + 1) * 1000 + colour + 100 * part.
+# Angled view (the side views, turned toward the viewer): a ray per pixel, sampled in half-voxel steps; the result is
+# the step index + 1 of the nearest filled voxel (0 = empty). Screen column x and step k map back into the model by the
+# inverse turn; cs, sn are the cosine and sine of the turn (90 degrees = profile). Positions outside the model are empty.
+fn mx(x, k, cs, sn) = floor(15.5 + (x - 15.5) * cs - (k * 0.5 - 24.0) * sn + 0.5)
+fn mz(x, k, cs, sn) = floor(15.5 + (x - 15.5) * sn + (k * 0.5 - 24.0) * cs + 0.5)
+fn inb(a) = (a > -0.5) * (a < 31.5)
+kernel ray(vol: f32[F, Z, H, W], cs: f32, sn: f32) -> hit: f32[F, H, W] {
+    hit[f, y, x] = max[k < 96] select(inb(mx(x, k, cs, sn)) * inb(mz(x, k, cs, sn))
+                                      * ((vol[f, mz(x, k, cs, sn), y, mx(x, k, cs, sn)] ?? 0.0) > 0.5), k + 1.0, 0.0)
+}
+
+kernel nearest(vol: f32[F, Z, H, W]) -> out: f32[F, H, W] {
+    d[f, y, x] = max[z] select(vol[f, z, y, x] > 0.5, z + 1.0, 0.0)
+    out[f, y, x] = select(d[f, y, x] > 0.5, d[f, y, x] * 1000.0 + vol[f, d[f, y, x] - 1.0, y, x], 0.0)
+}
+
+# Clean-up and line work. Pinholes are filled, spurs and lone colours removed (not on part 1, the weapon, or part 5,
+# the head with its one-pixel eyes), a dark line separates a clearly nearer part, then the silhouette is outlined.
+# the most common of four neighbour values, 0 for empty; a lone pixel takes it only from its own part
+fn maj4(a, b, c, e) = select(max(max(abs(a - b) < 0.5, abs(a - c) < 0.5), abs(a - e) < 0.5) * (a > 0.5), a,
+                      select(max(abs(b - c) < 0.5, abs(b - e) < 0.5) * (b > 0.5), b, max(c, e)))
+fn mine(q, p) = select(abs(floor(q / 100.0) - p) < 0.5, q, 0.0)
+
+# a neighbour that hides this pixel's edge: another part in front of it, or the same part far in front (a fold)
+fn nearer(dq, d, pq, p) = max((pq > 0.5) * (abs(pq - p) > 0.5) * (dq - d > 0.5), dq - d > 3.5)
+# a neighbour of the same part that stays colour, so a line never swallows a whole sliver
+fn keeps(q, p, cq) = (abs(floor(q / 100.0) - p) < 0.5) * (q > 0.5) * (cq < 0.5)
+
+kernel tidy(p: f32[F, H, W], pal: f32[P, 3], dark: f32[P], ink: f32) -> rgba: f32[F, H, W, 4] {
+    d[f, y, x] = floor(p[f, y, x] / 1000.0)
+    v[f, y, x] = p[f, y, x] - 1000.0 * d[f, y, x]
+    a[f, y, x] = v[f, y - 1, x] ?? 0.0
+    b[f, y, x] = v[f, y + 1, x] ?? 0.0
+    c[f, y, x] = v[f, y, x - 1] ?? 0.0
+    e[f, y, x] = v[f, y, x + 1] ?? 0.0
+    n[f, y, x] = (a[f, y, x] > 0.5) + (b[f, y, x] > 0.5) + (c[f, y, x] > 0.5) + (e[f, y, x] > 0.5)
+    maj[f, y, x] = maj4(a[f, y, x], b[f, y, x], c[f, y, x], e[f, y, x])
+    part[f, y, x] = floor(v[f, y, x] / 100.0)
+    own[f, y, x] = maj4(mine(a[f, y, x], part[f, y, x]), mine(b[f, y, x], part[f, y, x]),
+                        mine(c[f, y, x], part[f, y, x]), mine(e[f, y, x], part[f, y, x]))
+    # cleaned everywhere except the sword (part 1) and the head (part 5, one-pixel eyes)
+    keep[f, y, x] = max(abs(part[f, y, x] - 1.0) < 0.5, abs(part[f, y, x] - 5.0) < 0.5)
+    # the torso carries painted detail that often runs diagonally: there a stray must differ from all 8 neighbours
+    diag[f, y, x] = (abs((v[f, y - 1, x - 1] ?? 0.0) - v[f, y, x]) > 0.5) * (abs((v[f, y - 1, x + 1] ?? 0.0) - v[f, y, x]) > 0.5)
+                    * (abs((v[f, y + 1, x - 1] ?? 0.0) - v[f, y, x]) > 0.5) * (abs((v[f, y + 1, x + 1] ?? 0.0) - v[f, y, x]) > 0.5)
+    torso[f, y, x] = abs(part[f, y, x] - 4.0) < 0.5
+    alone[f, y, x] = (abs(a[f, y, x] - v[f, y, x]) > 0.5) * (abs(b[f, y, x] - v[f, y, x]) > 0.5)
+                     * (abs(c[f, y, x] - v[f, y, x]) > 0.5) * (abs(e[f, y, x] - v[f, y, x]) > 0.5)
+    s[f, y, x] = select(v[f, y, x] > 0.5,
+                        select(keep[f, y, x], v[f, y, x],
+                               select(n[f, y, x] < 1.5, 0.0, select(alone[f, y, x] * max(1.0 - torso[f, y, x], diag[f, y, x]) * (own[f, y, x] > 0.5), own[f, y, x], v[f, y, x]))),
+                        select(n[f, y, x] > 2.5, maj[f, y, x], 0.0))
+    da[f, y, x] = d[f, y - 1, x] ?? 0.0
+    db[f, y, x] = d[f, y + 1, x] ?? 0.0
+    dc[f, y, x] = d[f, y, x - 1] ?? 0.0
+    de[f, y, x] = d[f, y, x + 1] ?? 0.0
+    pa[f, y, x] = floor(a[f, y, x] / 100.0)
+    pb[f, y, x] = floor(b[f, y, x] / 100.0)
+    pc[f, y, x] = floor(c[f, y, x] / 100.0)
+    pe[f, y, x] = floor(e[f, y, x] / 100.0)
+    cand[f, y, x] = (d[f, y, x] > 0.5) * max(
+        max(nearer(da[f, y, x], d[f, y, x], pa[f, y, x], part[f, y, x]), nearer(db[f, y, x], d[f, y, x], pb[f, y, x], part[f, y, x])),
+        max(nearer(dc[f, y, x], d[f, y, x], pc[f, y, x], part[f, y, x]), nearer(de[f, y, x], d[f, y, x], pe[f, y, x], part[f, y, x])))
+    line[f, y, x] = cand[f, y, x] * max(
+        max(keeps(a[f, y, x], part[f, y, x], cand[f, y - 1, x] ?? 1.0), keeps(b[f, y, x], part[f, y, x], cand[f, y + 1, x] ?? 1.0)),
+        max(keeps(c[f, y, x], part[f, y, x], cand[f, y, x - 1] ?? 1.0), keeps(e[f, y, x], part[f, y, x], cand[f, y, x + 1] ?? 1.0)))
+    # a line dot that touches no other line and no edge of the figure is a stray: it keeps its colour
+    near[f, y, x] = max(max(max(line[f, y - 1, x] ?? 0.0, line[f, y + 1, x] ?? 0.0), max(line[f, y, x - 1] ?? 0.0, line[f, y, x + 1] ?? 0.0)),
+                        max(max(line[f, y - 1, x - 1] ?? 0.0, line[f, y - 1, x + 1] ?? 0.0), max(line[f, y + 1, x - 1] ?? 0.0, line[f, y + 1, x + 1] ?? 0.0)))
+    rim[f, y, x] = min(min(s[f, y - 1, x] ?? 0.0, s[f, y + 1, x] ?? 0.0), min(s[f, y, x - 1] ?? 0.0, s[f, y, x + 1] ?? 0.0)) < 0.5
+    drawn[f, y, x] = line[f, y, x] * max(near[f, y, x] > 0.5, rim[f, y, x])
+    # lines are the darker step of the colour they sit on (ART_STYLE: no black; ink only where nothing darker exists)
+    col[f, y, x] = select(s[f, y, x] > 0.5, s[f, y, x] - 100.0 * floor(s[f, y, x] / 100.0), 0.0)
+    # the sword (part 1) is outlined in ink: the weapon is the emphasis
+    ln[f, y, x] = select(col[f, y, x] > 0.5,
+                         select(abs(floor(s[f, y, x] / 100.0) - 1.0) < 0.5, ink, dark[col[f, y, x] - 1.0] ?? 0.0), 0.0)
+    # the silhouette line is ink (about 80 %), except where light from the upper left falls on it: the top edge of the
+    # hair and the top-left corners keep the darker step of the colour they border (selective outline)
+    below[f, y, x] = s[f, y + 1, x] ?? 0.0
+    lit[f, y, x] = (below[f, y, x] > 0.5) * max((s[f, y, x + 1] ?? 0.0) > 0.5, abs(floor(below[f, y, x] / 100.0) - 5.0) < 0.5)
+    idx[f, y, x] = select(s[f, y, x] > 0.5,
+                          select(drawn[f, y, x] > 0.5, ln[f, y, x], col[f, y, x]),
+                          select(lit[f, y, x] > 0.5, ln[f, y + 1, x] ?? 0.0,
+                                 select(max(max(s[f, y - 1, x] ?? 0.0, s[f, y + 1, x] ?? 0.0),
+                                            max(s[f, y, x - 1] ?? 0.0, s[f, y, x + 1] ?? 0.0)) > 0.5, ink, 0.0)))
+    rgba[f, y, x, k] = select(idx[f, y, x] > 0.5, select(k < 3, pal[idx[f, y, x] - 1.0, k] ?? 0.0, 1.0), 0.0)
+}

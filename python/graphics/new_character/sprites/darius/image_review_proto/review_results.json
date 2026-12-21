@@ -1,0 +1,56 @@
+{
+  "title": "Darius battle pose prototype (round 1)",
+  "limit": 20,
+  "created": "2026-11-18T17:47:34",
+  "finished": true,
+  "items": [
+    {
+      "n": 1,
+      "image": "sprites/darius/proto3/cmp_idle_7.png",
+      "label": "Idle",
+      "decision": "reject",
+      "comment": "Rejected all poses: wanted one continuous attack movement (stance, arm moving as they step/jump/dive, continuation, strike lands, return to frame 1)",
+      "at": "2026-11-18T17:47:34"
+    },
+    {
+      "n": 2,
+      "image": "sprites/darius/proto3/cmp_windup_5.png",
+      "label": "Windup",
+      "decision": "reject",
+      "comment": "Rejected all poses: wanted one continuous attack movement (stance, arm moving as they step/jump/dive, continuation, strike lands, return to frame 1)",
+      "at": "2026-11-18T17:47:34"
+    },
+    {
+      "n": 3,
+      "image": "sprites/darius/proto3/cmp_strike_3.png",
+      "label": "Strike",
+      "decision": "reject",
+      "comment": "Rejected all poses: wanted one continuous attack movement (stance, arm moving as they step/jump/dive, continuation, strike lands, return to frame 1)",
+      "at": "2026-11-18T17:47:35"
+    },
+    {
+      "n": 4,
+      "image": "sprites/darius/proto3/cmp_hurt_9.png",
+      "label": "Hurt",
+      "decision": "reject",
+      "comment": "Rejected all poses: wanted one continuous attack movement (stance, arm moving as they step/jump/dive, continuation, strike lands, return to frame 1)",
+      "at": "2026-11-18T17:47:35"
+    },
+    {
+      "n": 5,
+      "image": "sprites/darius/proto3/cmp_strike_5.png",
+      "label": "Strike-alt",
+      "decision": "reject",
+      "comment": "Rejected all poses: wanted one continuous attack movement (stance, arm moving as they step/jump/dive, continuation, strike lands, return to frame 1)",
+      "at": "2026-11-18T17:47:35"
+    },
+    {
+      "n": 6,
+      "image": "sprites/darius/proto3/cmp_hurt_5.png",
+      "label": "Hurt-alt",
+      "decision": "reject",
+      "comment": "Rejected all poses: wanted one continuous attack movement (stance, arm moving as they step/jump/dive, continuation, strike lands, return to frame 1)",
+      "at": "2026-11-18T17:47:35"
+    }
+  ]
+}

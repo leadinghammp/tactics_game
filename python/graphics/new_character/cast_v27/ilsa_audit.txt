@@ -1,0 +1,6 @@
+ilsa        Idle           backward 6  (max move 0.4)  [f1:ln, f2:ln, f36:ln, f37:ln, f38:ln, f39:ln]
+ilsa        Normal attack  clean  (max move 18.6)
+ilsa        Critical       backward 1  (max move 20.3)  [f10:an]
+ilsa        Dodge          backward 2  (max move 26.5)  [f5:lf, f9:lf]
+ilsa        Hurt           clean  (max move 9.7)
+ilsa        Death          pieces 1  (max move 12.7)  [f7:piece]

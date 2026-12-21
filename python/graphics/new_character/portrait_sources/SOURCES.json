@@ -1,0 +1,23 @@
+{
+  "note": "Refined 1152x960 sources behind final6. Re-finish: python portrait_finish.py portrait_sources/<key>.png final6/<key> --lines 0.5 --size 144x120 (verified exact for all 18).",
+  "origin_of_each": {
+    "ilsa": "v6b_ref_5",
+    "m_corin": "v6b_ref_5",
+    "f_kaida": "v10_ref_25",
+    "f_wilhelmina": "v7_ref_5",
+    "m_leif": "v7_ref_5",
+    "m_pip": "v7_ref_5",
+    "m_darius": "v9_ref_15",
+    "m_idris": "v12_ref_41",
+    "m_ragnar": "v13_ref_54",
+    "m_varek": "v13_ref_55",
+    "m_halden": "big_v5_ref",
+    "f_brisa": "v6_ref",
+    "f_maren": "v6_ref",
+    "f_nerys": "v6_ref",
+    "f_soraya": "v6_ref",
+    "f_tamsin": "v6_ref",
+    "f_ysolde": "v6_ref",
+    "m_tobias": "v6_ref"
+  }
+}

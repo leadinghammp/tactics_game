@@ -1,0 +1,6 @@
+idris       Idle           clean  (max move 0.6)
+idris       Normal attack  backward 6  (max move 16.4)  [f7:ln, f9:an, f10:an, f11:an, f12:an, f16:an]
+idris       Critical       stalls 1, backward 6  (max move 29.5)  [f8:an, f13:an, f17:an, f18:an, f25:lf, f28:ln, f24:stall]
+idris       Dodge          backward 2  (max move 23.9)  [f6:lf, f12:ln]
+idris       Hurt           clean  (max move 12.8)
+idris       Death          clean  (max move 13.8)

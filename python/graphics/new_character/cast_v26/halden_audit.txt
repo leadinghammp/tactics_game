@@ -1,0 +1,6 @@
+halden      Idle           clean  (max move 0.8)
+halden      Normal attack  backward 15  (max move 20.1)  [f4:ln, f4:an, f5:an, f6:an, f7:an, f8:an, f9:an, f10:an]
+halden      Critical       stalls 1, backward 11  (max move 24.8)  [f3:an, f4:an, f5:an, f6:an, f7:an, f9:an, f13:an, f14:an]
+halden      Dodge          clean  (max move 19.0)
+halden      Hurt           clean  (max move 19.1)
+halden      Death          jitter 1, backward 5  (max move 15.0)  [f21:ln, f25:ln, f26:ln, f27:ln, f28:ln]

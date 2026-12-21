@@ -1,0 +1,46 @@
+{
+ "ilsa": {
+  "normal": 70.0,
+  "crit": 2.0
+ },
+ "ragnar": {
+  "normal": 77.0,
+  "crit": 66.0
+ },
+ "brisa": {
+  "normal": 63.0,
+  "crit": 25.0
+ },
+ "corin": {
+  "normal": 67.0,
+  "crit": 45.0
+ },
+ "darius": {
+  "normal": 80.0,
+  "crit": 77.0
+ },
+ "halden": {
+  "normal": 72.0,
+  "crit": 53.0
+ },
+ "idris": {
+  "normal": 72.0,
+  "crit": 59.0
+ },
+ "kaida": {
+  "normal": 83.0,
+  "crit": 82.0
+ },
+ "leif": {
+  "normal": 86.0,
+  "crit": 57.0
+ },
+ "nerys": {
+  "normal": 0.0,
+  "crit": 103.0
+ },
+ "tobias": {
+  "normal": 46.0,
+  "crit": 33.0
+ }
+}

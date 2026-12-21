@@ -1,0 +1,6 @@
+brisa       Idle           clean  (max move 0.8)
+brisa       Normal attack  backward 2  (max move 20.2)  [f6:an, f7:an]
+brisa       Critical       backward 6  (max move 21.5)  [f3:ln, f5:an, f6:an, f13:lf, f21:lf, f23:lf]
+brisa       Dodge          backward 4  (max move 20.5)  [f11:ln, f12:ln, f13:ln, f14:ln]
+brisa       Hurt           clean  (max move 7.7)
+brisa       Death          backward 4  (max move 7.1)  [f11:lf, f13:ln, f14:ln, f16:lf]

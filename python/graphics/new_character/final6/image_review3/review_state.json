@@ -1,0 +1,64 @@
+{
+  "title": "Round 3: redone portraits",
+  "limit": 20,
+  "created": "2026-11-18T15:40:14",
+  "finished": true,
+  "items": [
+    {
+      "n": 1,
+      "image": "final6/m_leif_4x.png",
+      "label": "Leif",
+      "decision": "approve",
+      "comment": "",
+      "at": "2026-11-18T15:40:14"
+    },
+    {
+      "n": 2,
+      "image": "final6/f_wilhelmina_4x.png",
+      "label": "Wilhelmina",
+      "decision": "approve",
+      "comment": "",
+      "at": "2026-11-18T15:40:15"
+    },
+    {
+      "n": 3,
+      "image": "final6/f_kaida_4x.png",
+      "label": "Kaida",
+      "decision": "reject",
+      "comment": "",
+      "at": "2026-11-18T15:40:15"
+    },
+    {
+      "n": 4,
+      "image": "final6/m_darius_4x.png",
+      "label": "Darius",
+      "decision": "approve",
+      "comment": "",
+      "at": "2026-11-18T15:40:15"
+    },
+    {
+      "n": 5,
+      "image": "final6/m_varek_4x.png",
+      "label": "Varek",
+      "decision": "reject",
+      "comment": "",
+      "at": "2026-11-18T15:40:15"
+    },
+    {
+      "n": 6,
+      "image": "final6/m_varek_4x.png",
+      "label": "Varek-again",
+      "decision": "reject",
+      "comment": "",
+      "at": "2026-11-18T15:40:15"
+    },
+    {
+      "n": 7,
+      "image": "final6/m_ragnar_4x.png",
+      "label": "Ragnar",
+      "decision": "reject",
+      "comment": "",
+      "at": "2026-11-18T15:40:15"
+    }
+  ]
+}

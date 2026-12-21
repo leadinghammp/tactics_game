@@ -1,0 +1,42 @@
+# Aske Water-Meadows. Flooded strips between causeways; chapel knoll north-centre (zone household), Aske and raft landing east (zone rafts).
+# Deploy on the dry patch south-west.
+id: a1_meadows
+size: 21 17
+zone household: 5 0 8 8
+zone rafts: 14 0 7 17
+terrain:
+....=============r=r~
+..o.=hhhhhthh===s==r~
+....=hhhhhthh===s==r~
+.T.o:hh#x##hx====r=r~
+====:hh_=_#hh:rr==sr~
+t==.:ht#__xxh:===s=r~
+..T=:h.##x#hh:==r==r~
+...=:hx##x#Th:==r==r~
+..o=:T====h=T:TTo=rr~
+...=::::::::::...T=r~
+====:===.o..o:TTs==r~
+===T:=...t..=:===r=r~
+===T:=t.....=:===r=r~
+:::::T::T:::t:::==sr~
+..T...=t=..T.===r==r~
+..t....~=.o.~t~~=srr~
+,,,...=o=.T..======r~
+marks:
+.....................
+.........r.........1.
+.....................
+...........m.......1.
+......m.X.......m....
+.........B.h.........
+..................r..
+.....................
+.......g...g.........
+.................c...
+.................m...
+.....................
+.....................
+..................r..
+PPPPPP.............2.
+PPPPPP..........m..2.
+.....................

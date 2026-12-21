@@ -1,0 +1,16 @@
+willow {'prompt_s': 8.35, 'draw_s': 98.03, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+apple {'prompt_s': 8.04, 'draw_s': 99.56, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+reeds {'prompt_s': 7.13, 'draw_s': 93.05, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+boulders {'prompt_s': 6.22, 'draw_s': 87.55, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+crag {'prompt_s': 6.96, 'draw_s': 91.57, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+snowcrag {'prompt_s': 6.98, 'draw_s': 91.92, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+menhir {'prompt_s': 6.49, 'draw_s': 89.98, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+hill {'prompt_s': 7.46, 'draw_s': 94.78, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+field {'prompt_s': 4.57, 'draw_s': 80.56, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+road {'prompt_s': 4.37, 'draw_s': 82.69, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+sand {'prompt_s': 4.26, 'draw_s': 84.03, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+bog {'prompt_s': 4.25, 'draw_s': 80.95, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+snow {'prompt_s': 4.16, 'draw_s': 78.82, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+water {'prompt_s': 4.26, 'draw_s': 79.34, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+shallows {'prompt_s': 4.4, 'draw_s': 80.22, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}
+rockground {'prompt_s': 4.3, 'draw_s': 79.5, 'seeds': [1, 2, 3, 4, 5, 6, 7, 8]}

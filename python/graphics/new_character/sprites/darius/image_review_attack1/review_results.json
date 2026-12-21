@@ -1,0 +1,24 @@
+{
+  "title": "Darius attack animation, round 1",
+  "limit": 20,
+  "created": "2026-11-18T17:50:45",
+  "finished": true,
+  "items": [
+    {
+      "n": 1,
+      "image": "sprites/darius/darius_attack.gif",
+      "label": "Attack gif",
+      "decision": "revise",
+      "comment": "bringing the sword up over the head is the wrong action. Instead slash from the side across the body in an upward or diagonal motion from bottom to top right of the frame.",
+      "at": "2026-11-18T17:50:45"
+    },
+    {
+      "n": 2,
+      "image": "sprites/darius/darius_attack_strip.png",
+      "label": "Attack strip",
+      "decision": "revise",
+      "comment": "",
+      "at": "2026-11-18T17:50:45"
+    }
+  ]
+}

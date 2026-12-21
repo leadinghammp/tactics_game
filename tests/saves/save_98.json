@@ -1,0 +1,190 @@
+{
+  "slot": 98,
+  "version": 2,
+  "chapter": 2,
+  "turn": 1,
+  "gold": 0,
+  "play_time": 0,
+  "completed_cutscenes": [],
+  "completed_tutorials": [],
+  "roster": [
+    {
+      "uid": 1,
+      "name": "Elena",
+      "unit_class": "Chevalier",
+      "promoted_class": "Chevalier",
+      "promotion_level": 1,
+      "team": "player",
+      "x": 0,
+      "y": 0,
+      "level": 10,
+      "hp": 27,
+      "max_hp": 27,
+      "strength": 12,
+      "magic": 4,
+      "skill": 10,
+      "speed": 7,
+      "luck": 6,
+      "defence": 7,
+      "resistance": 5,
+      "exp": 0,
+      "is_alive": true,
+      "moved": false,
+      "attacked": false,
+      "status": null,
+      "status_turns": 0,
+      "weapon_ranks": {},
+      "inventory": [
+        {
+          "item_id": "iron_sword",
+          "name": "Iron Sword",
+          "type": "sword",
+          "might": 4,
+          "hit": 95,
+          "crit": 5,
+          "weight": 5,
+          "uses": 45,
+          "range": [
+            1,
+            1
+          ],
+          "magic": false,
+          "element": null
+        },
+        {
+          "item_id": "leather_armor",
+          "name": "Leather Armor"
+        },
+        {
+          "item_id": "potion",
+          "name": "Potion",
+          "effect": "heal",
+          "effect_amount": 25
+        }
+      ],
+      "equipped": 0,
+      "supply": {
+        "amount": 100,
+        "max": 100
+      },
+      "skill_ids": [],
+      "equipped_skill_id": null,
+      "learned_skills": [],
+      "support_points": {
+        "2": 100
+      },
+      "support_tiers": {
+        "2": {
+          "uid_other": 2,
+          "tier": 1,
+          "seen": false,
+          "dialogue_pool": []
+        }
+      },
+      "combat_history": [],
+      "family": {
+        "uid": 0,
+        "parent_uids": [],
+        "child_uids": [],
+        "spouse_uid": null,
+        "siblings": []
+      },
+      "background": null,
+      "chapter_fallen": null
+    },
+    {
+      "uid": 2,
+      "name": "Marcus",
+      "unit_class": "Templar",
+      "promoted_class": null,
+      "promotion_level": 0,
+      "team": "player",
+      "x": 0,
+      "y": 1,
+      "level": 2,
+      "hp": 31,
+      "max_hp": 31,
+      "strength": 11,
+      "magic": 3,
+      "skill": 6,
+      "speed": 5,
+      "luck": 4,
+      "defence": 10,
+      "resistance": 4,
+      "exp": 0,
+      "is_alive": true,
+      "moved": false,
+      "attacked": false,
+      "status": null,
+      "status_turns": 0,
+      "weapon_ranks": {},
+      "inventory": [
+        {
+          "item_id": "iron_lance",
+          "name": "Iron Lance",
+          "type": "lance",
+          "might": 5,
+          "hit": 90,
+          "crit": 0,
+          "weight": 7,
+          "uses": 40,
+          "range": [
+            1,
+            1
+          ],
+          "magic": false,
+          "element": null
+        },
+        {
+          "item_id": "steel_armor",
+          "name": "Steel Armor"
+        },
+        {
+          "item_id": "potion",
+          "name": "Potion",
+          "effect": "heal",
+          "effect_amount": 25
+        },
+        {
+          "item_id": "vulnerary",
+          "name": "Vulnerary",
+          "effect": "heal",
+          "effect_amount": 50
+        }
+      ],
+      "equipped": 0,
+      "supply": {
+        "amount": 100,
+        "max": 100
+      },
+      "skill_ids": [],
+      "equipped_skill_id": null,
+      "learned_skills": [],
+      "support_points": {
+        "1": 100
+      },
+      "support_tiers": {
+        "1": {
+          "uid_other": 1,
+          "tier": 1,
+          "seen": false,
+          "dialogue_pool": []
+        }
+      },
+      "combat_history": [],
+      "family": {
+        "uid": 0,
+        "parent_uids": [],
+        "child_uids": [],
+        "spouse_uid": null,
+        "siblings": []
+      },
+      "background": null,
+      "chapter_fallen": null
+    }
+  ],
+  "terrain_state": {},
+  "weather_state": {},
+  "supply_state": {},
+  "diplomacy_state": {}
+}

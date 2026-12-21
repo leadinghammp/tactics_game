@@ -1,0 +1,35 @@
+# Tactics RPG Game — Dependencies
+#
+# Python Version: 3.10+ (uses PEP 604 union syntax: X | Y)
+# Last Updated: July 17, 2026
+#
+# Installation:
+#   pip install -r requirements.txt
+
+# ─── Core Game Engine ───
+pygame>=2.1.0              # 2D game framework (rendering, input, audio)
+
+# ─── Development Tools (Optional) ───
+# Uncomment these if you're developing/testing:
+# pytest>=7.0.0             # Test runner
+# pytest-cov>=4.0.0         # Code coverage
+# mypy>=1.0.0               # Type checking
+# black>=23.0.0             # Code formatting
+
+# ─── Project Notes ───
+#
+# Built-in modules used (no installation needed):
+# - dataclasses             — Unit/Support/etc. record types
+# - enum                    — DamageType, Element enums
+# - json                    — Save/load serialization
+# - logging                 — Debug output in combat_updated.py, rest_day.py
+# - math                    — Level-up calculations
+# - pathlib                 — Cross-platform file paths
+# - random                  — RNG for enemy AI, combat rolls
+# - typing                  — Type hints throughout
+#
+# Platform Support:
+# - Windows: pygame ships prebuilt wheels, install is ~5 seconds
+# - macOS: pygame 2.1.0+ has native M1/M2 support; older versions may require rosetta2
+# - Linux: pygame compiles; install build-essential + SDL2 dev libraries first
+#   (Ubuntu/Debian: sudo apt-get install build-essential libsdl2-dev)
