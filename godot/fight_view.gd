@@ -1,6 +1,7 @@
 extends Control
 ## The side-view battle: replays the strikes the rules have already decided, in a window over the map.
-## Fighters with painted art (battle/<key>.webp) use it; everyone else is their map sprite, enlarged.
+## Fighters with painted art (battle/<key>.webp) use it; people without their own art use their class's
+## (battle/class_<sheet>.webp, its team cloth recoloured); everyone else is their map sprite, enlarged.
 
 signal finished
 
@@ -70,12 +71,92 @@ func play(list: Array, forecast: Dictionary, hp_before: Dictionary, biome: Strin
 
 func _fighter(u, hp_before: Dictionary) -> Dictionary:
 	var key: String = u.key if u.key != "" else u.talk_key
-	if key != "" and not art.has(key):
+	var own: Dictionary = _own_art(key)
+	if own.is_empty() and key == "" and u.boss:
+		for k in _boss_art_keys(u.name):
+			own = _own_art(k)
+			if not own.is_empty():
+				break
+	if own.is_empty() and u.sheet != "cart":   # no art of their own: their class's, in their team's colours
+		own = _class_art(u.sheet, u.team)
+	return {"unit": u, "hp": hp_before[u], "shown": float(hp_before[u]), "move": "stand", "frame": 0.0, "art": own}
+
+
+## battle/<key>, loaded once; {} when there is no such sheet
+func _own_art(key: String) -> Dictionary:
+	if key == "":
+		return {}
+	if not art.has(key):
 		art[key] = {}
-		if FileAccess.file_exists("res://battle/%s.webp" % key):
+		var img: Image = _sheet("res://battle/%s" % key)
+		if img != null:
 			art[key] = DB.read_json("res://battle/%s.json" % key)
-			art[key].tex = DB.load_png("res://battle/%s.webp" % key)
-	return {"unit": u, "hp": hp_before[u], "shown": float(hp_before[u]), "move": "stand", "frame": 0.0, "art": art.get(key, {})}
+			art[key].tex = ImageTexture.create_from_image(img)
+	return art[key]
+
+
+## a named boss's art: its boss key, then the recruit it also is (a boss name holds that person's full name)
+static func _boss_art_keys(boss_name: String) -> Array:
+	for b in DB.d.bosses.values():
+		if b.name == boss_name:
+			var keys := [b.key]
+			for k in DB.people:
+				if DB.people[k].name in boss_name:
+					keys.append(k)
+			return keys
+	return []
+
+
+## battle/class_<sheet>, recoloured once per class and team; {} when the class has no painted sheet
+func _class_art(sheet: String, team: String) -> Dictionary:
+	var at := "class_%s/%s" % [sheet, team]
+	if art.has(at):
+		return art[at]
+	art[at] = {}
+	var path := "res://battle/class_%s" % sheet
+	var img: Image = _sheet(path)
+	if img == null:
+		return art[at]
+	var a: Dictionary = DB.read_json(path + ".json")
+	var swap: Dictionary = team_swap(a.get("team"), team)
+	if swap.size():
+		img.convert(Image.FORMAT_RGBA8)
+		var px: PackedByteArray = img.get_data()
+		for i in range(0, px.size(), 4):
+			if px[i + 3] != 0:
+				var to = swap.get(px[i] << 16 | px[i + 1] << 8 | px[i + 2])
+				if to != null:
+					px[i] = to >> 16
+					px[i + 1] = to >> 8 & 255
+					px[i + 2] = to & 255
+		img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, px)
+	a.tex = ImageTexture.create_from_image(img)
+	art[at] = a
+	return a
+
+
+## path.webp as an image, or null when it or its .json is missing, empty or unreadable (the map sprite is drawn instead)
+func _sheet(path: String) -> Variant:
+	if not FileAccess.file_exists(path + ".webp") or not FileAccess.file_exists(path + ".json"):
+		return null
+	var bytes := FileAccess.get_file_as_bytes(path + ".webp")
+	var img := Image.new()
+	if bytes.is_empty() or img.load_webp_from_buffer(bytes) != OK or img.is_empty():
+		return null
+	return img
+
+
+## rgb int -> rgb int for a unit of this team. Enemy class sheets carry "team": {"src": [...], "ally": [...],
+## "neutral": [...]}, index-aligned exact colours made by export_godot.team_swaps; other teams and classes draw unchanged.
+static func team_swap(colours, team: String) -> Dictionary:
+	var out := {}
+	if not colours is Dictionary or not colours.has(team) or not colours.has("src"):
+		return out
+	for i in mini(colours.src.size(), colours[team].size()):
+		var f: Array = colours.src[i]
+		var t: Array = colours[team][i]
+		out[int(f[0]) << 16 | int(f[1]) << 8 | int(f[2])] = int(t[0]) << 16 | int(t[1]) << 8 | int(t[2])
+	return out
 
 
 func skip() -> void:

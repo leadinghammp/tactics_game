@@ -34,7 +34,7 @@ import units as unit_mod                                                # noqa: 
 import recolour as rc                                                   # noqa: E402
 import belief_drift as bd                                               # noqa: E402
 import houses as hz                                                     # noqa: E402
-from campaign import atlas, battle, classes, crossroads, factions, gear, mapfile, render, roster, state, supports, terrain  # noqa: E402
+from campaign import atlas, battle, class_book, classes, crossroads, factions, gear, mapfile, render, roster, state, supports, terrain  # noqa: E402
 
 OUT = HERE.parent / "godot"
 SHEETS = HERE / "graphics" / "map_units"
@@ -47,11 +47,10 @@ MOVES = ("stand", "attack", "critical", "dodge", "hurt", "death")
 
 # The camp of the 28-chapter campaign. The class tree's own level gates (5 and 8) were lowered for the old
 # five-chapter game; the design document's gates for a full-length game are 10 and 20.
-PROMOTION_LEVELS = {1: 10, 2: 20}
-SEALS = {"master_seal": ("Master Seal", 1000), "advanced_seal": ("Advanced Seal", 2500)}
+PROMOTION_LEVELS = {1: gear.SEALS["master_seal"][2], 2: gear.SEALS["advanced_seal"][2]}
 CAMP = dict(gold_start=500, gold_per_chapter=100, carry=5,
             goods=["potion", "vulnerary", "elixir", "master_seal", "advanced_seal"],
-            tomes=["fire_tome", "water_tome", "wind_tome", "earth_tome", "light_tome", "dark_tome"])
+            tomes=[])                                   # every tome now has its own iron-steel-silver line in gear.TIERS
 
 
 def slug(name: str) -> str:
@@ -71,10 +70,11 @@ def item_table() -> dict:
         if d.get("type"):
             out[iid] = dict(d, cost=it.cost, range=list(d["range"]))
             del out[iid]["uses"]                       # weapons do not wear out in the campaign
+            out[iid]["kind"] = class_book.kind_of(d)   # what a class must know to hold it (tomes by school)
         elif d.get("effect") == "heal":
             out[iid] = dict(d, cost=it.cost)
-    for iid, (name, cost) in SEALS.items():
-        out[iid] = dict(item_id=iid, name=name, cost=cost, seal=True)
+    for iid, (name, cost, at) in gear.SEALS.items():
+        out[iid] = dict(item_id=iid, name=name, cost=cost, seal=True, at=at)   # at: recruits joining this high bring one
     return out
 
 
@@ -110,9 +110,10 @@ def campaign_data() -> dict:
         items=goods, tiers=gear.TIERS, camp=CAMP,
         player_classes=class_data(classes.PLAYER), enemy_classes=class_data(classes.ENEMY),
         folk={k: sheet_key(k) for k in classes.NONCOMBAT_HP},
-        class_tree={n.id: dict(name=n.name, tier=n.tier, parent=n.parent or "", weapons=[w.value for w in n.weapon_types],
-                               bonus=n.stat_bonus, level=PROMOTION_LEVELS.get(n.tier, 1), item=n.promotion_item or "")
-                    for n in class_tree.CLASS_TREE.values()},
+        class_tree={k: dict(c, level=PROMOTION_LEVELS.get(c["tier"], 1),
+                               item=class_tree.CLASS_TREE[k].promotion_item or "")
+                    for k, c in class_book.build().items()},
+        skills=class_book.skill_table(), statuses=class_book.STATUS, kind_names=class_book.KIND_NAMES,
         roster=[dict(asdict(c), weight=c.weight, belief=c.belief()) for c in roster.CHARACTERS],
         houses={k: dict(name=n, home=home, lord=lord, line=succ) for k, (n, home, lord, succ) in state.HOUSES.items()},
         factions={k: asdict(f) for k, f in factions.FACTIONS.items()},
@@ -151,6 +152,7 @@ def write_sprites() -> None:
     want = {(sheet_key(t.name), team) for t in classes.PLAYER.values() for team in ("player", "enemy")}
     want |= {(sheet_key(t.name), team) for t in classes.ENEMY.values() for team in ("enemy", "ally", "neutral")}
     want |= {(sheet_key(k), team) for k in classes.NONCOMBAT_HP for team in ("player", "npc")}
+    want |= {(c["sheet"], "player") for c in class_book.build().values()}      # promoted classes' own sheets
     for key, team in sorted(want):
         a = rc.sheet(key, "game")
         save_webp(np.asarray(rc.recolour(a, key, faction=TEAM_FACTION[team])), OUT / "sprites" / f"{key}_{team}.webp")
@@ -178,7 +180,26 @@ def save_small(a: np.ndarray, path: Path) -> None:
     im.save(path, optimize=True, transparency=bytes(cols[:, 3].astype(np.uint8)))
 
 
-def pack_fighter(key: str) -> None:
+TEAM_HUE = {"class_sapper": 0.035}      # a rust-red cloth sits just past crimson; its leather starts at 0.046
+
+
+def team_swaps(stand: np.ndarray, hue_max: float = 0.025) -> dict:
+    """the crimson team cloth of an enemy archetype (its colours in the standing frames: no spell or spark colours)
+    -> the same shades in the map's ally teal-green and neutral grey, as exact colour swaps for the game"""
+    import colorsys
+    cols = np.unique(stand[stand[..., 3] > 0][:, :3], axis=0)
+    src, ally, grey = [], [], []
+    for r, g, b in cols.tolist():
+        h, sat, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+        if sat < 0.42 or not 0.16 < v < 0.95 or hue_max < h < 0.9:          # crimson and red only, not skin or umber
+            continue
+        src.append([r, g, b])
+        ally.append([round(c * 255) for c in colorsys.hsv_to_rgb(0.455, min(1.0, sat * 0.85), v * 0.92)])
+        grey.append([round(c * 255) for c in colorsys.hsv_to_rgb(0.75, 0.06, v * 0.9)])
+    return dict(src=src, ally=ally, neutral=grey)
+
+
+def pack_fighter(key: str, team: bool = False) -> None:
     sheet = np.array(Image.open(RIGBY / f"{key}_rigby_sheet.png").convert("RGBA"))
     cells, seen, moves = [], {}, {}
     for r, move in enumerate(MOVES):
@@ -208,7 +229,10 @@ def pack_fighter(key: str) -> None:
     for (px, py, w, h, _, _), (_, f) in zip(rects, cells):
         page[py:py + h, px:px + w] = f
     save_webp(page, OUT / "battle" / f"{key}.webp")
-    (OUT / "battle" / f"{key}.json").write_text(json.dumps(dict(cells=rects, moves=moves)))
+    info = dict(cells=rects, moves=moves)
+    if team:
+        info["team"] = team_swaps(sheet[:CELL_H], TEAM_HUE.get(key, 0.025))
+    (OUT / "battle" / f"{key}.json").write_text(json.dumps(info))
 
 
 def write_battle() -> None:
@@ -223,8 +247,18 @@ def write_battle() -> None:
         if key != c.key:
             raise SystemExit(f"{c.key}: art is called {key}")
         n += 1
+    # the classes (paint_classes.py): everyone without art of their own; enemy archetypes change colour by team
+    enemy = {"class_" + sheet_key(t.name) for t in classes.ENEMY.values()}
+    made = sorted(p.name[:-len("_rigby_sheet.png")] for p in RIGBY.glob("class_*_rigby_sheet.png"))
+    for key in made:
+        pack_fighter(key, team=key in enemy)
+    # the named people painted later (paint_people.py): recruits without portraits and the named bosses
+    people = [k for k in [c.key for c in roster.CHARACTERS if not c.portrait] + list(factions.BOSSES)
+              if (RIGBY / f"{k}_rigby_sheet.png").exists()]
+    for key in people:
+        pack_fighter(key)
     size = sum(p.stat().st_size for d in ("battle", "portraits") for p in (OUT / d).iterdir())
-    print(f"{n} painted fighters and portraits: {size / 1048576:.1f} MB")
+    print(f"{n} painted fighters and portraits, {len(people)} more people, {len(made)} classes: {size / 1048576:.1f} MB")
 
 
 # ── sound ───────────────────────────────────────────────────────────────────

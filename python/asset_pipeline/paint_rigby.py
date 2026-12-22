@@ -517,7 +517,8 @@ class Rig:
             pa = region("pauld", J["sh_n"], "waist")
             pa["x"], pa["y"] = round(pa["x"] + px, 3), round(pa["y"] + py, 3)
             draw["pauld"] = ("waist", pa)
-        draw["weapon"] = ("weapon", placed("weapon", setup["weapon"][0], 0.0))
+        if "weapon" in parts:                            # folk carry nothing: their weapon picture is empty
+            draw["weapon"] = ("weapon", placed("weapon", setup["weapon"][0], 0.0))
         if "weapon2" in parts:
             draw["weapon2"] = ("weapon2", placed("weapon2", setup["weapon2"][0], 0.0))
         if "shield" in parts:

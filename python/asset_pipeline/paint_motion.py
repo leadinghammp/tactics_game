@@ -289,6 +289,7 @@ STYLE = {
     "dual": dict(ha=-34.0, hr=0.62, w=-16.0, fa=330.0, fr=0.62, lean=8.0, hy=27.2),
     "dagger": dict(ha=-40.0, hr=0.66, w=-22.0, fa=300.0, fr=0.62, lean=7.0, hy=27.4),
     "bow": dict(ha=-78.0, hr=0.70, w=-12.0, fa=316.0, fr=0.86, twist=0.55),
+    "none": dict(ha=-80.0, hr=0.92, w=-80.0, fa=272.0, fr=0.90, lean=1.0, twist=0.3),     # folk: hands at the sides
 }
 
 
@@ -600,6 +601,8 @@ class Moves:
     # ------------------------------------------------------------------------------------------ by style
     def attack(self):
         f = self.C.family
+        if f == "none":                                                   # folk never strike: a nervous shuffle
+            return self.stand()
         if f == "rapier":
             return self.rapier_attack()
         if f in ("cast", "spellblade"):
@@ -642,6 +645,8 @@ class Moves:
     def critical(self):
         f = self.C.family
         hits = ((10, 12, -10), (-10, -6, 6), (18, 20, -14), (-2, 0, 4), (6, -4, -4))
+        if f == "none":
+            return self.stand()
         if f in ("rapier", "spear", "dagger"):
             return self.flurry(hits)
         if f == "dual":

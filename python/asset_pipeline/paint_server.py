@@ -37,11 +37,13 @@ def main():
     BOX.mkdir(exist_ok=True)
     lock = take_lock()
     import paint_chars
+    import paint_classes
+    import paint_people
     import paint_rig
     import paint_motion
     import paint_rigby
 
-    art = [HERE / n for n in ("paint_chars.py", "paint_rig.py", "paint_motion.py", "paint_rigby.py")]
+    art = [HERE / n for n in ("paint_chars.py", "paint_classes.py", "paint_people.py", "paint_rig.py", "paint_motion.py", "paint_rigby.py")]
     node_script = HERE / "paint_rigby_render.mjs"
 
     def stamps(files):
@@ -49,7 +51,7 @@ def main():
 
     def reload_art():
         """each takes names from the one before it when it loads"""
-        for module in (paint_chars, paint_rig, paint_motion, paint_rigby):
+        for module in (paint_chars, paint_classes, paint_people, paint_rig, paint_motion, paint_rigby):
             importlib.reload(module)
 
     renderer, seen, node_seen = paint_rigby.Renderer(), stamps(art), stamps([node_script])

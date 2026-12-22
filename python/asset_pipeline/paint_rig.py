@@ -13,6 +13,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import paint_chars
+import paint_classes
+import paint_people
 from cast2.figure import PALETTE, hexrgb, tones
 from cast2.roster import CAST
 
@@ -25,7 +27,7 @@ GROUND = H - 4
 # which fighting style the rig gives a character, from the weapon in cast2's roster
 FAMILY = dict(rapier="rapier", spear="spear", sword="sword_shield", longsword="greatsword", cutlass="sword",
               battleaxe="chop", halberd="chop", qstaff="pole", staff="cast", crossstaff="cast", knotstaff="cast",
-              dagger="dagger", bow="bow")
+              dagger="dagger", bow="bow", hammer="chop", tome="cast", none="none")
 ARMS = ("farm_n", "uarm_n", "farm_f", "uarm_f")
 LEGS = ("foot_n", "shin_n", "thigh_n", "foot_f", "shin_f", "thigh_f")
 
@@ -340,7 +342,7 @@ class Char:
     def __init__(self, key):
         d = paint_chars.CHARS[key]
         self.key, self.data = key, d
-        self.design = CAST[key]
+        self.design = CAST.get(key) or paint_classes.CAST.get(key) or paint_people.CAST[key]
         self.J = d["J"]
         self.family = d.get("family") or ("dual" if key == "nerys" else "spellblade" if key == "varek"
                                           else FAMILY[self.design["weapon_name"]])
