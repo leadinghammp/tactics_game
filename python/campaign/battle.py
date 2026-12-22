@@ -23,7 +23,7 @@ Rules where the design is silent (DECISION, listed in markdown/CAMPAIGN_BUILD_PL
     - reinforcement group d arrives at the start of the enemy phase of turn 1 + 2d; the last group stays home
       while its faction is at 25 strength or less.
     - 'g' guards and the boss hold their ground until an opponent is in reach.
-    - escape: every living deployed lord and at least min(4, deployed) units leave by the far exit.
+    - escape: every living deployed lord and at least min(4, deployed units still alive) leave by the far exit.
     - hold: checked at the end of every turn from turn N on.
     - capture: the boss yields at 30% HP or less; killing it turns the objective into rout and no capture.
     - talk: the candidate fights for the enemy until a unit beside it talks (a lord, or the candidate's house).
@@ -478,7 +478,8 @@ class Battle:
         if o == "escape":
             lords = [u for u in self.player if getattr(u, "lord", False) and u.is_alive and u.hp > 0]
             gone = [u for u in self.player if u.escaped and not u.noncombat]
-            need = min(4, len([u for u in self.player if not u.noncombat]))
+            # the dead cannot leave: count only those still standing or already out, or the battle could never end
+            need = min(4, len([u for u in self.player if not u.noncombat and u.is_alive and u.hp > 0]))
             if lords and all(u.escaped for u in lords) and len(gone) >= need:
                 self._win("the army is through")
         if o == "escort":

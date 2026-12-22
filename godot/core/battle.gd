@@ -655,7 +655,7 @@ func end_player_phase() -> void:
 		finish("win", "the objective is taken")
 	if objective == "escape":
 		var lords: Array = sides.player.filter(func(u): return u.lord and u.hp > 0)
-		var army: Array = sides.player.filter(func(u): return not u.noncombat)
+		var army: Array = sides.player.filter(func(u): return not u.noncombat and u.hp > 0)     # the dead cannot leave
 		if lords.size() and lords.all(func(u): return u.gone) and army.filter(func(u): return u.gone).size() >= mini(4, army.size()):
 			finish("win", "the army is through")
 	if objective == "escort":
@@ -860,11 +860,12 @@ func auto_order() -> Array:
 	return DB.sorted(living("player"), func(u): return [int(u.noncombat), int(u.lord), int(u.staff())])
 
 
-## tile -> how many enemies could strike it next phase
-func danger() -> Dictionary:
+## tile -> how many enemies could strike it next phase. Given the tiles in sight (visible()), only the enemies
+## standing in them count: the reach overlay must not give away who is hiding in the fog.
+func danger(sight = null) -> Dictionary:
 	var out := {}
 	for e in living("enemy"):
-		if e.weapon == null or e.staff():
+		if e.weapon == null or e.staff() or (sight != null and not sight.has(e.pos)):
 			continue
 		var hit := {}
 		var hi: int = e.weapon.range[1]

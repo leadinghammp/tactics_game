@@ -48,15 +48,15 @@ These are in `package/game/`, laid out as the game expects them.
 |---|---|---|
 | `project.godot` | 0.5 KB | Godot settings: window size, 30 frames a second, start scene, save folder |
 | `main.tscn` | 0.1 KB | start scene |
-| `main.gd` | 28.0 KB | the battle screen: input, drawing, fog, the computer's turns, the campaign's order of screens |
-| `screens.gd` | 24.4 KB | title, saves, brief, camp, shop, results, crossroads, belief square, endings |
+| `main.gd` | 28.2 KB | the battle screen: input, drawing, fog, the computer's turns, the campaign's order of screens |
+| `screens.gd` | 24.5 KB | title, saves, brief, camp, shop, results, crossroads, belief square, endings |
 | `fight_view.gd` | 13.6 KB | the side-view battle scene |
 | `sound.gd` | 0.8 KB | sound effects |
 | `rich_label.gd` | 2.6 KB | the battle panel's coloured text |
-| `core/battle.gd` | 34.1 KB | a battle's rules: placing, moving, fighting, healing, talking, winning, the computer players |
+| `core/battle.gd` | 34.3 KB | a battle's rules: placing, moving, fighting, healing, talking, winning, the computer players |
 | `core/state.gd` | 20.4 KB | the campaign: army, houses, factions, supports, beliefs, route, camp |
 | `core/belief.gd` | 7.9 KB | the belief square and how beliefs move |
-| `core/saves.gd` | 5.2 KB | saving and loading, Normal, Iron and Hardcore |
+| `core/saves.gd` | 5.9 KB | saving and loading, Normal, Iron and Hardcore |
 | `core/unit.gd` | 2.2 KB | one soldier |
 | `core/db.gd` | 3.5 KB | reads the data and the art |
 | `core/dice.gd` | 0.5 KB | the random numbers |

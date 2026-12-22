@@ -190,6 +190,19 @@ func by_hand() -> void:
 	await push("Continue", main.buttons)
 	expect(await push("Start the chapter again") and "Chapter 1" in words(), "Hardcore starts the chapter again")
 
+	# a won chapter stays won: quitting on the results screen must not bring back its start
+	await push("To the field")
+	main.b.finish("win", "a test")
+	await until("over")
+	await process_frame
+	await push("Continue", main.buttons)
+	var won_at: int = main.state.chapter
+	main.screens.title()
+	await push("Continue")
+	expect(main.b == null and not ("Chapter %d:" % won_at) in words() and main.state.chapter == won_at
+		and main.state.history.any(func(e): return e[0] == "chapter" and e[1] == won_at),
+		"Hardcore: after quitting on the results screen, Continue resumes after the won battle")
+
 
 func whole_campaign() -> void:
 	main.new_campaign("normal")

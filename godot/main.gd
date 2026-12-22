@@ -43,7 +43,7 @@ var strikes: Array = []
 var strike_t := 0.0
 var ai_queue: Array = []
 var ai_stage := ""
-var peril = null                  # the danger map: for the overlay, and for auto-play
+var peril = null                  # the reach overlay: tiles enemies in sight could strike
 var show_danger := false
 var seen = null                   # tiles in sight under fog, or null
 var notes: Array = []             # the last few things that happened
@@ -223,7 +223,7 @@ func load_run(from, which: String) -> void:
 	state = got.state
 	if got.battle != null:
 		start_battle([], got.battle)
-	elif which.begins_with("ch"):              # saved when the chapter was won: pick up at its aftermath
+	elif which.begins_with("ch") or which == "after.json":      # saved when the chapter was won: pick up at its aftermath
 		after_result()
 	else:
 		screens.brief()
@@ -491,6 +491,7 @@ func after_move() -> void:
 	mode = "action"
 	reach = []
 	seen = b.visible()
+	peril = null                       # what is in sight may have changed
 	red = (targets() + b.patients_from(sel, sel.pos) + b.talkers_near(sel)).map(func(t): return t.pos)
 
 
@@ -704,11 +705,10 @@ func _step_ai() -> void:
 
 
 func _step_auto() -> void:
-	if peril == null:
-		peril = b.danger()
+	var omniscient: Dictionary = b.danger()          # auto-play plays as the tests and Python do, seeing everything
 	for u in b.auto_order():
 		if not u.done:
-			var p: Dictionary = b.auto_plan(u, peril)
+			var p: Dictionary = b.auto_plan(u, omniscient)
 			u.done = true
 			if p.kind != "idle":
 				_go(u, p)
@@ -833,7 +833,7 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(p * T), Vector2(T, T)), Color(0.91, 0.75, 0.37, 0.35))
 	if show_danger and mode in ["idle", "selected", "action", "confirm"]:
 		if peril == null:
-			peril = b.danger()
+			peril = b.danger(seen)
 		for p in peril:
 			if b.inside(p):
 				draw_rect(Rect2(Vector2(p * T), Vector2(T, T)), Color(0.85, 0.2, 0.5, 0.22))

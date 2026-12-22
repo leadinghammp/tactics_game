@@ -497,6 +497,7 @@ func crossroads() -> void:
 
 func _chosen(cr: Dictionary, o: Dictionary) -> void:
 	main.state.choose(o.id)
+	main.run.aftermath(main.state)
 	page(cr.title, 900)
 	line(o.label)
 	if o.line.size() and o.line[0] in main.state.army():
@@ -516,6 +517,7 @@ func divided() -> void:
 			["third", "Hear the others out instead. One of the two will leave over it."]]:
 		button(o[1], func():
 			main.state.resolve_divided(o[0])
+			main.run.aftermath(main.state)
 			sentiment(main.next_chapter))
 
 

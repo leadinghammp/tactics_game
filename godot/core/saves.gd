@@ -14,6 +14,8 @@ var name := ""
 
 
 static func read(path: String):
+	if not FileAccess.file_exists(path) and FileAccess.file_exists(path + ".tmp"):
+		path += ".tmp"                     # the game stopped between removing the old file and moving the new one in
 	return DB.whole(JSON.parse_string(FileAccess.get_file_as_string(path))) if FileAccess.file_exists(path) else null
 
 
@@ -21,6 +23,9 @@ static func read(path: String):
 static func write(path: String, data) -> void:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	if f == null:
+		push_error("cannot save %s: %s" % [path, error_string(FileAccess.get_open_error())])
+		return
 	f.store_string(JSON.stringify(data, "", false, true))
 	f.close()
 	DirAccess.rename_absolute(path + ".tmp", path)
@@ -82,15 +87,21 @@ func describe() -> String:
 # ── writing ──────────────────────────────────────────────────────────────
 func chapter_start(st) -> void:
 	write(file("start.json"), st.to_dict())
+	_forget("after.json")
+	_touch()
+
+
+## A won chapter, and each choice made after it. In Normal every chapter keeps its own save; in Hardcore and Iron
+## there is one, so that quitting on the results screen cannot bring back the start of a battle already fought.
+func aftermath(st) -> void:
+	write(file("ch%02d.json" % st.chapter if st.mode == "normal" else "after.json"), st.to_dict())
 	_touch()
 
 
 func chapter_done(st) -> void:
-	if st.mode == "normal":
-		write(file("ch%02d.json" % st.chapter), st.to_dict())
+	aftermath(st)
 	_forget("suspend.json")
 	_forget("battle.json")
-	_touch()
 
 
 ## Normal keeps a battle save until the next one; the other modes suspend, which ends the session.
@@ -104,6 +115,8 @@ func save_battle(st, b) -> void:
 func choices() -> Array:
 	if FileAccess.file_exists(file("suspend.json")):
 		return [["suspend.json", "The suspended battle"]]
+	if FileAccess.file_exists(file("after.json")):
+		return [["after.json", "After chapter %d" % read(file("after.json")).chapter]]
 	var out: Array = []
 	if FileAccess.file_exists(file("battle.json")):
 		out.append(["battle.json", "The last battle save"])
