@@ -184,15 +184,16 @@ class EnemyAI:
 
             t_def, t_avo = terrain(target.x, target.y)
             a_def, a_avo = terrain(*pos)
+            import combat
             fc = build_forecast(my_unit, target, t_def, t_avo, weather_effect,
-                                adjacent(my_unit), adjacent(target), a_def, a_avo)
+                                adjacent(my_unit), adjacent(target), a_def, a_avo, combat.SKILL_BATTLE)
         finally:
             my_unit.x, my_unit.y = ox, oy
 
         if fc["no_weapon"]:
             return float("-inf")
         w = self._weights()
-        strikes = 2 if fc["dbl"] else 1
+        strikes = (2 if fc["dbl"] else 1) + fc.get("times", 1) - 1     # a brave skill strikes the opening blow twice
         dealt = min(target.hp, _expected_damage(fc, strikes))
         p_kill = _kill_chance(fc["hit"], fc["dmg"], fc["crit"], strikes, target.hp)
 

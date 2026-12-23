@@ -40,7 +40,7 @@ import items
 from map_engine import ChapterMap
 from units import Unit
 
-from campaign import atlas, classes, factions as fx, gear, mapfile, roster, supports as sp, terrain
+from campaign import atlas, classes, factions as fx, gear, mapfile, roster, skill_rules, supports as sp, terrain
 from campaign.state import CampaignState, Outcome
 
 BREAK_AT = 0.30
@@ -140,12 +140,15 @@ class Battle:
         self._targets_this_turn: dict = {}
         self.provoked: set = set()
         self.x_tiles = set(self.md.cells("X"))
+        self.plunder = 0                       # gold taken by skills (Godot pays it out; Python has no gold)
         self._build_player(deploy)
         self._build_slots()
         self._build_npcs()
         self._build_talkers()
         self.exit = self._pick_exit()
         self.reinf = self._schedule()
+        # the promoted classes' skills switch on only when someone on the field has one (campaign.skill_rules)
+        combat.SKILL_BATTLE = self if any(getattr(u, "cskills", None) for u in self.player) else None
 
     # ─── setup ──────────────────────────────────────────────────────────────
     def _next_uid(self, team):
@@ -170,13 +173,16 @@ class Battle:
     def player_unit(self, key, x, y) -> Unit:
         c = roster.BY_KEY[key]
         m = self.st.members.get(key)
-        t = classes.PLAYER[c.cls]
+        # the base class of the line held now, which may not be the first (State.reclass)
+        t = classes.PLAYER[skill_rules.book()[m.cls]["line"] if m is not None and m.cls else c.cls]
         if m is None:      # a talk candidate fighting on the player side for the rest of the battle
             lvl = roster.join_level(self.n)
             stats, inv = classes.stats_at(t, lvl), [gear.weapon_for(t.weapon, self.n)]
         else:
             lvl, stats, inv = m.level, dict(m.stats), list(m.inventory)
         u = make_unit(roster.CHARACTERS.index(c) + 1, c.name, t, "player", x, y, lvl, stats, inv)
+        if m is not None and m.cls and m.cls != c.cls:   # a promoted class moves, rides, grows and fights its own way
+            skill_rules.dress(u, m.cls, self.md.terrain)
         u.exp = m.exp if m else 0
         u.campaign_key = key
         u.lord = c.lord
@@ -378,8 +384,10 @@ class Battle:
         was_fleeing = defender.fleeing
         res = combat.resolve_combat(attacker, defender, t_def, t_avo, chapter=self.n, weather_effect=weather,
                                     attacker_supporters=a_sup, defender_supporters=d_sup,
-                                    atk_terrain_def=a_def, atk_terrain_avo=a_avo)
+                                    atk_terrain_def=a_def, atk_terrain_avo=a_avo, ctx=combat.SKILL_BATTLE)
         self.after_fight(attacker, defender, res, was_fleeing, d_sup)
+        if combat.SKILL_BATTLE is not None:
+            skill_rules.after_fight(self, attacker, defender)
         return res
 
     def after_fight(self, attacker, defender, res, was_fleeing=False, d_sup=()):
@@ -529,6 +537,9 @@ class Battle:
             heal = terrain.BY_CHAR[self.md.terrain[u.y][u.x]].heal
             if heal:
                 u.hp = min(u.max_hp, u.hp + max(1, u.max_hp * heal // 100))
+        if combat.SKILL_BATTLE is not None:            # ailments wear off, phase skills (campaign.skill_rules)
+            for u in self.living(units):
+                skill_rules.tick(self, u)
 
     def begin_enemy_phase(self) -> list:
         """Spawn this turn's reinforcements; returns the enemies to act, in order."""
@@ -609,7 +620,8 @@ class Battle:
                 self._win("the ground is held")
         self.check_now()
         self.turn += 1
-        self._mend(self.player + self.ally + self.npc)
+        for side in (self.player, self.ally, self.npc):    # side by side, as Godot does
+            self._mend(side)
 
     # ─── result ─────────────────────────────────────────────────────────────
     def outcome(self) -> Outcome:
@@ -639,7 +651,7 @@ class Battle:
                     "skill", "speed", "luck", "defence", "resistance", "exp", "is_alive", "moved", "attacked",
                     "equipped", "status", "status_turns", "is_boss", "mounted", "armoured", "movement", "growths",
                     "campaign_key", "faction", "role", "hold", "fleeing", "escaped", "noncombat", "lord",
-                    "talk_key", "portrait")
+                    "talk_key", "portrait", "cls", "ailments")
 
     def snapshot(self) -> dict:
         """Everything needed to resume this battle mid-turn (suspend saves)."""
@@ -678,6 +690,8 @@ class Battle:
                         c["uses"] = uses
                     inv.append(c)
             u.inventory = inv
+            if getattr(u, "cls", "") and skill_rules.book().get(u.cls, {}).get("tier"):
+                skill_rules.dress(u, u.cls, b.md.terrain)       # skills, reach and paths of a promoted class
             if u.team == "player" and u.campaign_key:
                 sup = state.supports
                 u.support_bonus_fn = lambda me, ally: sup.bonuses(me.campaign_key, getattr(ally, "campaign_key", ""))
@@ -697,6 +711,7 @@ class Battle:
             b.v_objective = snap["objective"]
         b.talk_units = {u.talk_key: u for u in b.enemy if getattr(u, "talk_key", "")}
         b._uid = dict(snap["uid"])
+        combat.SKILL_BATTLE = b if any(getattr(u, "cskills", None) for u in b.player) else None
         return b
 
     # ─── headless play ──────────────────────────────────────────────────────
@@ -772,6 +787,11 @@ class Battle:
                     break
             if u.moved:
                 continue
+            if getattr(u, "cskills", None) and u.campaign_key:
+                heal = self._switch(u)
+                if heal:
+                    log.append(heal)
+                    continue
             if self._is_staff(u):
                 heal = self._try_heal(u)
                 if heal:
@@ -823,7 +843,61 @@ class Battle:
         w = u.weapon
         return bool(w) and w.get("type") == "staff"
 
+    def _switch(self, u) -> str:
+        """A promoted soldier with a staff and a weapon takes up the staff when someone needs mending, else the
+        weapon (Godot's _auto_switch). Returns what it did, or "" to carry on with the weapon in hand."""
+        usable = [w for w in u.inventory if skill_rules.usable(u, w)]
+        staves = [w for w in usable if w["type"] == "staff"]
+        arms = [w for w in usable if w["type"] != "staff"]
+        if not staves or not arms:
+            return ""
+        held = list(u.inventory)
+        u.inventory.remove(staves[0])
+        u.inventory.insert(0, staves[0])
+        plan = self._heal_plan(u)
+        u.inventory[:] = held
+        if plan:
+            u.inventory.remove(staves[0])
+            u.inventory.insert(0, staves[0])
+            return self._heal(u, *plan)
+        if self._is_staff(u):
+            u.inventory.remove(arms[0])
+            u.inventory.insert(0, arms[0])
+        return ""
+
+    def _heal_plan(self, u):
+        """(patient, tile) for a staff user with skills: its whole reach, ailments too, from as far back as it may."""
+        _, cleanse = skill_rules.heal_parts(u)
+        lo, hi = u.weapon["range"]
+        need = [a for a in self.living(self.player)
+                if a is not u and (a.hp < 0.7 * a.max_hp or (cleanse and getattr(a, "ailments", None)))]
+        need.sort(key=lambda a: a.hp / a.max_hp)
+        for a in need:
+            if lo <= abs(a.x - u.x) + abs(a.y - u.y) <= hi:
+                return a, (u.x, u.y)
+        spots = sorted(self.map.reachable(u, self.living(self.all_units())) | {(u.x, u.y)})
+        for a in need:
+            near = [p for p in spots if lo <= abs(a.x - p[0]) + abs(a.y - p[1]) <= hi]
+            if near:
+                return a, sorted(near, key=lambda p: -(abs(a.x - p[0]) + abs(a.y - p[1])))[0]
+        return None
+
+    def _heal(self, u, a, dest) -> str:
+        u.x, u.y = dest
+        plus, cleanse = skill_rules.heal_parts(u)
+        a.hp = min(a.max_hp, a.hp + 10 + u.magic + plus)
+        if cleanse:
+            a.ailments = {}
+        combat.apply_exp(u, 10)
+        if u.campaign_key and a.campaign_key:
+            self._points(u.campaign_key, a.campaign_key, sp.COVER)
+        u.moved = True
+        return f"{u.name} heals {a.name}"
+
     def _try_heal(self, u) -> str:
+        if getattr(u, "cskills", None):
+            plan = self._heal_plan(u)
+            return self._heal(u, *plan) if plan else ""
         hurt = [a for a in self.adjacent(u.x, u.y, "player") if a.hp < 0.7 * a.max_hp]
         if not hurt:
             moves = self.map.reachable(u, self.living(self.all_units()))

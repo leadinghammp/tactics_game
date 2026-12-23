@@ -252,7 +252,7 @@ func enlist(key: String, n: int, how := "") -> void:
 	for tw in c.tweak:
 		stats[tw[0]] += tw[1]
 	members[key] = {"status": "army", "level": level, "exp": 0, "stats": stats,
-		"inventory": [DB.weapon_for(t.weapon, n), "vulnerary"], "joined": n, "fallen": 0, "cls": c.cls}
+		"inventory": [DB.weapon_for(t.weapon, n), "vulnerary"] + DB.seals_for(level), "joined": n, "fallen": 0, "cls": c.cls}
 	belief.add(key, c.weight, c.belief, 1.0 - c.stubborn)
 	for h in houses.values():
 		for s in h.line:
@@ -344,7 +344,9 @@ func finish_chapter(out: Dictionary) -> Array:
 			events.append(["support", two[0], two[1], DB.d.supports.ranks[rose - 1]])
 	var joined: Array = []
 	if out.won:
-		gold += DB.d.camp.gold_per_chapter * chapter
+		gold += DB.d.camp.gold_per_chapter * chapter + out.get("gold", 0)
+		for p in army_parts("alms"):
+			gold += p.gold
 		for key in out.talked:
 			if join(key, "talk"):
 				joined.append(key)
@@ -513,7 +515,23 @@ func class_title(key: String) -> String:
 
 
 func can_use(key: String, item: String) -> bool:
-	return DB.d.items[item].has("type") and DB.d.items[item].type in DB.d.class_tree[members[key].cls].weapons
+	return DB.class_can_use(members[key].cls, item)
+
+
+## every skill part of this kind carried by someone in the army
+func army_parts(kind: String) -> Array:
+	var out: Array = []
+	for k in army():
+		out += DB.parts(DB.class_skills(members[k].cls), kind)
+	return out
+
+
+## what the shop asks for an item, after any bargaining skill in the army (the best one counts)
+func price(item: String) -> int:
+	var off := 0
+	for p in army_parts("bargain"):
+		off = maxi(off, p.pct)
+	return DB.d.items[item].cost * (100 - off) / 100
 
 
 ## [{id, name, ok, why}] for every class this member's class leads to
@@ -542,14 +560,78 @@ func promote(key: String, id: String) -> bool:
 	m.cls = id
 	for s in c.bonus:
 		m.stats[s] += c.bonus[s]
-	if not m.inventory.any(func(i): return can_use(key, i)):          # a class that swaps weapons is handed its new one
-		for line in DB.d.tiers:
-			if DB.d.items[line].type == c.weapons[0]:
-				m.inventory.push_front(DB.weapon_for(line, chapter))
-				break
+	_arm(key)
+	return true
+
+
+## the stat bonuses a class carries: the sum of its own and those of the classes it was promoted from
+static func path_bonus(id: String) -> Dictionary:
+	var out := {}
+	var c := id
+	while c != "":
+		var k: Dictionary = DB.d.class_tree[c]
+		for s in k.bonus:
+			out[s] = out.get(s, 0) + k.bonus[s]
+		c = k.parent
+	return out
+
+
+## Any member into any class of the tree, with no level or seal: the stats lose the old class line's promotion
+## bonuses and gain the new one's (never below 1 HP or 0), the level and experience stay, and the member is handed a
+## weapon of the new class if nothing carried fits. -> false for an unknown member or class.
+func reclass(key: String, id: String) -> bool:
+	if not members.has(key) or not DB.d.class_tree.has(id):
+		return false
+	var m: Dictionary = members[key]
+	var was := path_bonus(m.cls)
+	var now := path_bonus(id)
+	for s in m.stats:
+		m.stats[s] = maxi(1 if s == "hp" else 0, m.stats[s] - was.get(s, 0) + now.get(s, 0))
+	m.cls = id
+	_arm(key)
+	_make_room(key)
+	return true
+
+
+## a reclass hands a weapon to a full pack: weapons the class cannot use go first, nothing else is dropped
+func _make_room(key: String) -> void:
+	var inv: Array = members[key].inventory
+	while inv.size() > DB.d.camp.carry:
+		var at: int = inv.find_custom(func(x): return DB.d.items[x].has("type") and not can_use(key, x))
+		if at < 0:
+			break
+		inv.remove_at(at)
+
+
+## after a class change: a class that swaps weapons, or an elemental specialist, is handed its weapon, and the weapon in
+## hand is one the class can use
+func _arm(key: String) -> void:
+	var m: Dictionary = members[key]
+	var c: Dictionary = DB.d.class_tree[m.cls]
+	var element: String = c.get("element", "")
+	var lacking: bool = not m.inventory.any(func(i): return can_use(key, i))
+	if element != "":                                                  # a specialist wants its own element
+		lacking = not m.inventory.any(func(i): return DB.d.items[i].get("element") == element)
+	if lacking:                                                        # a class that swaps weapons is handed its new one
+		var lines: Array = DB.d.tiers.keys().filter(func(line): return DB.kind_of(line) == c.weapons[0])
+		var own: Array = lines.filter(func(line): return DB.d.items[line].get("element") == element)
+		var line: String = own[0] if own.size() else lines[0]
+		m.inventory.push_front(DB.weapon_for(line, chapter))
 	if not can_use(key, m.inventory[0]):
 		equip(key, m.inventory.find_custom(func(i): return can_use(key, i)))
-	return true
+
+
+## hands the thing at `index` in one soldier's pack to another -> "" when done, else why not
+func give(from: String, to: String, index: int) -> String:
+	var src: Array = members[from].inventory
+	if from == to or index < 0 or index >= src.size():
+		return "There is nothing to give."
+	if members[to].inventory.size() >= DB.d.camp.carry:
+		return "%s can carry no more." % DB.person(to)
+	members[to].inventory.append(src.pop_at(index))
+	if index == 0 and src.size() and not can_use(from, src[0]):          # the weapon in hand went: take up the next
+		equip(from, src.find_custom(func(i): return can_use(from, i)))
+	return ""
 
 
 ## the first thing carried is the weapon in hand
@@ -572,13 +654,14 @@ func shop_stock() -> Array:
 ## -> "" when bought, else why not
 func buy(key: String, item: String) -> String:
 	var it: Dictionary = DB.d.items[item]
-	if gold < it.cost:
+	var cost := price(item)
+	if gold < cost:
 		return "Not enough gold for the %s." % it.name
 	if members[key].inventory.size() >= DB.d.camp.carry:
 		return "%s can carry no more." % DB.person(key)
 	if it.has("type") and not can_use(key, item):
 		return "%s cannot use the %s." % [DB.person(key), it.name]
-	gold -= it.cost
+	gold -= cost
 	members[key].inventory.append(item)
 	return ""
 

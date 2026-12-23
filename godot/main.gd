@@ -13,6 +13,7 @@ const Sound = preload("res://sound.gd")
 const RichLabel = preload("res://rich_label.gd")
 const T := 32
 const PANEL := 330
+const AILMENT := {"poison": Color("#9be35a"), "weaken": Color("#f0a040"), "hex": Color("#c070ff"), "slow": Color("#60b8ff")}
 const COL := {"player": Color("#5c98ff"), "enemy": Color("#ff5a48"), "ally": Color("#63c96f"),
 	"neutral": Color("#b9b29f"), "npc": Color("#e7be5e")}
 const CLASH := [["windup", "block"], ["slash", "block"], ["follow", "parry"], ["parry", "windup"]]
@@ -91,19 +92,37 @@ func _self_test() -> void:
 	else:
 		DirAccess.make_dir_recursive_absolute(shots)
 		await _shot(shots, "title")
+		screens.classes("templar")
+		await _shot(shots, "classes")
 		state = State.new()            # a campaign that is never saved: run stays null
 		state.start("normal", 1)
 		screens.brief()
 		await _shot(shots, "brief")
 		screens.camp()
 		await _shot(shots, "camp")
+		var who: String = state.army()[1]
+		state.members[who].level = 10
+		state.members[who].inventory.append("master_seal")
+		screens.camp(who, "Promote")
+		await _shot(shots, "promote")
 		screens.sentiment(Callable(), "Back")
 		await _shot(shots, "beliefs")
 	Engine.time_scale = 20.0           # no need to wait for the walking and the blows
 	single_battle(1, "*")
 	b.dice = Dice.new(7)
 	if shots != "":
+		var lead = b.sides.player[0]                 # show a promoted soldier: its skills, aura and an ailment
+		var was: Array = [lead.skills, lead.title]
+		lead.skills = DB.d.class_tree.marshal.skills.duplicate()
+		lead.title = "Marshal"
+		lead.status = {"hex": 2}
+		select(lead)
+		hover = lead.pos
 		await _shot(shots, "battle")
+		lead.status = {}
+		lead.skills = was[0]
+		lead.title = was[1]
+		to_idle()
 	auto = true
 	var fought := false
 	while b != null and b.result == "" and b.turn <= 20:
@@ -222,7 +241,7 @@ func load_run(from, which: String) -> void:
 	run = from
 	state = got.state
 	if got.battle != null:
-		start_battle([], got.battle)
+		start_battle([], got.battle, got)
 	elif which.begins_with("ch") or which == "after.json":      # saved when the chapter was won: pick up at its aftermath
 		after_result()
 	else:
@@ -287,17 +306,22 @@ func defeat(why: String) -> void:
 	if state.mode == "iron":
 		screens.summary(run.close(state, why))
 	else:
+		if state.mode == "hardcore":
+			run.lost()
 		screens.game_over(why)
 
 
 # ── entering and leaving a battle ────────────────────────────────────────
-func start_battle(deploy: Array = [], saved = null) -> void:
+## saved: a battle's dictionary; resume: what Saves.open gave with it (the dice and whose phase it was)
+func start_battle(deploy: Array = [], saved = null, resume := {}) -> void:
 	b = Battle.new()
 	if saved != null:
 		b.read_dict(state, saved)
 	else:
 		b.setup(state, 0, deploy)
 	b.dice = Dice.new(int(Time.get_unix_time_from_system() * 1000) % 2000000011)
+	if resume.get("dice") != null:
+		b.dice.s = int(resume.dice)                 # the same rolls as before the game was closed
 	map_tex = DB.load_png("res://maps/%s.webp" % b.v.layout)
 	place_all()
 	screens.close()
@@ -313,12 +337,17 @@ func start_battle(deploy: Array = [], saved = null) -> void:
 	var lead: Array = b.living("player")
 	center_on(lead[0].pos if lead.size() else Vector2i.ZERO)
 	show_banner("Turn %d" % b.turn)
+	if resume.get("phase") == "ai":
+		_keep("ai")
+		_others_move()
 
 
 func leave_battle() -> void:
 	b = null
 	mode = "screen"
 	auto = false
+	ai_stage = ""
+	ai_queue = []
 	side_panel.visible = false
 	banner.visible = false
 	fight.visible = false
@@ -477,12 +506,13 @@ func select(u) -> void:
 		for p in reach:
 			inside[p] = true
 		var hit := {}
-		var hi: int = u.weapon.range[1]
+		var r: Array = b.reach_of(u)
+		var hi: int = r[1]
 		for p in reach:
 			for dy in range(-hi, hi + 1):
 				for dx in range(absi(dy) - hi, hi - absi(dy) + 1):
 					var q: Vector2i = p + Vector2i(dx, dy)
-					if absi(dx) + absi(dy) >= u.weapon.range[0] and b.inside(q) and not inside.has(q):
+					if absi(dx) + absi(dy) >= r[0] and b.inside(q) and not inside.has(q):
 						hit[q] = true
 		red = hit.keys()
 
@@ -517,6 +547,13 @@ func to_idle() -> void:
 	reach = []
 	red = []
 	peril = null
+	_keep()
+
+
+## Hardcore and Iron keep the battle after every action and turn, so closing the game cannot undo anything
+func _keep(phase := "player") -> void:
+	if run != null and b != null and ai_stage == "" and state.mode != "normal":     # a decided result is kept too
+		run.save_battle(state, b, phase)
 
 
 func wait() -> void:
@@ -557,6 +594,12 @@ func end_turn() -> void:
 	to_idle()
 	sound.play("end_turn")
 	b.end_player_phase()
+	_keep("ai")
+	_others_move()
+
+
+## the allies' and then the enemies' phase
+func _others_move() -> void:
 	mode = "ai"
 	ai_stage = "ally"
 	ai_queue = b.living("ally") if b.result == "" else []
@@ -596,6 +639,9 @@ func perform(u, p: Dictionary) -> void:
 
 
 func after_strikes() -> void:
+	for s in strikes:
+		for k in s.get("skills", []):
+			say("%s: %s." % [s.by.name, DB.d.skills[k].name])
 	strikes = []
 	for line in b.news:
 		say(line)
@@ -650,6 +696,7 @@ func _process(delta: float) -> void:
 	if b.result != "" and mode in ["idle", "ai", "ask", "selected"]:
 		mode = "over"
 		ai_stage = ""
+		_keep()                                     # closing on the banner cannot bring back the last move
 		show_banner("Victory" if b.result == "win" else "Defeat")
 		if b.result == "win":
 			sound.play("chapter_win")
@@ -734,6 +781,10 @@ func describe(u) -> String:
 		COL[u.team].to_html(false), u.name, "  (lord)" if u.lord else "", u.title, u.level,
 		", %d exp" % u.exp if u.team == "player" and u.key != "" else "", u.hp, u.max_hp, u.move,
 		u.weapon.name if u.weapon != null else "unarmed", u.strength, u.magic, u.skill, u.speed, u.luck, u.defence, u.resistance]
+	for s in u.skills:
+		out += "[color=#7fd08a]%s[/color]: %s\n" % [DB.d.skills[s].name, DB.d.skills[s].text]
+	for s in u.status:
+		out += "[color=#ee7a68]%s[/color] (%d more): %s\n" % [DB.d.statuses[s].name, u.status[s], DB.d.statuses[s].text]
 	if u.talk_key != "" and u.team == "enemy":
 		out += "[color=#e7be5e]Would listen, if the right person stood beside them.[/color]\n"
 	if u.team == "neutral":
@@ -744,11 +795,20 @@ func describe(u) -> String:
 func _forecast_text(t) -> String:
 	var f: Dictionary = b.forecast(sel, t, sel.pos)
 	var c: Dictionary = f.counter
-	var line := func(who, n): return "%s: hit %d%%  damage %d%s  crit %d%%\n" % [who.name, n.hit, n.dmg, " x2" if n.dbl else "", n.crit]
+	var line := func(who, n):
+		var times: int = b.blows(n)
+		return "%s: hit %d%%  damage %d%s  crit %d%%\n" % [who.name, n.hit, n.dmg, " x%d" % times if times > 1 else "", n.crit]
 	var out: String = "[b]Forecast[/b]\n" + line.call(sel, f)
 	out += "%s cannot strike back\n" % t.name if c.is_empty() else line.call(t, c)
 	if f.edge != 0:
 		out += "[color=#c9c2ae]Your weapon has the %s.[/color]\n" % ("edge" if f.edge > 0 else "worse of it")
+	var gap: int = b.dist(sel.pos, t.pos)
+	var mine: Array = b.active_skills(sel, t, true, sel.pos, gap)
+	var theirs: Array = b.active_skills(t, sel, false, t.pos, gap)
+	if mine.size():
+		out += "[color=#7fd08a]At work for you: %s.[/color]\n" % ", ".join(mine)
+	if theirs.size():
+		out += "[color=#ee7a68]At work for %s: %s.[/color]\n" % [t.name, ", ".join(theirs)]
 	var help: Array = b.support_for(sel, sel.pos)
 	if help[0] > 0:
 		out += "[color=#c9c2ae]Partners beside you: +%d hit, +%d avoid.[/color]\n" % [help[0], help[1]]
@@ -803,8 +863,8 @@ func _buttons() -> Array:
 				for i in sel.items.size():
 					var it: Dictionary = DB.d.items[sel.items[i]]
 					if it.has("effect") and sel.hp < sel.max_hp:
-						out.append(["Use %s (+%d HP)" % [it.name, it.effect_amount], use_item.bind(i)])
-					elif i > 0 and it.has("type") and it.type in DB.d.class_tree[sel.cls].weapons:
+						out.append(["Use %s (+%d HP)" % [it.name, it.effect_amount + b.item_bonus(sel)], use_item.bind(i)])
+					elif i > 0 and DB.class_can_use(sel.cls, sel.items[i]):
 						out.append(["Hold the %s" % it.name, swap_weapon.bind(sel.items[i])])
 			return out + [["Wait", wait], ["Take back the move", cancel]]
 		"idle", "selected":
@@ -842,6 +902,10 @@ func _draw() -> void:
 			draw_rect(Rect2(Vector2(p * T) + Vector2.ONE, Vector2(T - 2, T - 2)), Color(0.27, 0.51, 1, 0.38))
 		for p in red:
 			draw_rect(Rect2(Vector2(p * T) + Vector2.ONE, Vector2(T - 2, T - 2)), Color(1, 0.27, 0.24, 0.32))
+	var showing = sel if sel != null else unit_seen(hover)
+	if showing != null and showing.skills.size() and mode in ["idle", "selected", "action"]:
+		for p in b.aura_tiles(showing):                 # how far its banner reaches
+			draw_rect(Rect2(Vector2(p * T) + Vector2(3, 3), Vector2(T - 6, T - 6)), Color(0.5, 0.86, 0.54, 0.55), false, 1.0)
 	if seen != null:
 		for y in b.h:
 			for x in b.w:
@@ -887,5 +951,9 @@ func _draw_unit(u) -> void:
 	draw_texture_rect_region(sheet, Rect2(at, Vector2(T, T)), Rect2(rect[0], rect[1], rect[2], rect[3]), shade)
 	draw_rect(Rect2(at + Vector2(5, 30), Vector2(22, 3)), Color.BLACK)
 	draw_rect(Rect2(at + Vector2(6, 31), Vector2(20 * clampf(float(u.hp) / u.max_hp, 0, 1), 1)), COL[u.team])
+	var mark := 0
+	for s in u.status:                                # ailments: a coloured pip each, along the top
+		draw_rect(Rect2(at + Vector2(2 + 5 * mark, 2), Vector2(4, 4)), AILMENT.get(s, Color.WHITE))
+		mark += 1
 	if u.boss or u.lord or (u.talk_key != "" and u.team == "enemy"):
 		draw_rect(Rect2(at + Vector2(14, 0), Vector2(4, 2)), Color("#63c96f") if u.talk_key != "" and u.team == "enemy" else Color("#e7be5e"))

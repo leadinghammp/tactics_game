@@ -3,7 +3,8 @@ extends RefCounted
 
 const KEPT := ["uid", "name", "title", "kind", "sheet", "team", "level", "exp", "hp", "max_hp", "strength", "magic",
 	"skill", "speed", "luck", "defence", "resistance", "move", "mounted", "armoured", "items", "key", "faction",
-	"role", "hold", "fleeing", "gone", "noncombat", "lord", "boss", "talk_key", "done", "behavior", "cls"]
+	"role", "hold", "fleeing", "gone", "noncombat", "lord", "boss", "talk_key", "done", "behavior", "cls", "skills",
+	"status"]
 
 var uid := 0
 var name := ""
@@ -42,6 +43,8 @@ var talk_key := ""               # an enemy who can be talked round
 var done := false
 var behavior := "standard"
 var cls := ""                    # class tree id, players only
+var skills: Array = []           # skill ids (data/campaign.json skills); only promoted classes have any
+var status := {}                 # ailment -> phases left (poison, weaken, hex, slow)
 
 # where the screen draws it
 var at := Vector2.ZERO
@@ -65,7 +68,8 @@ func to_dict() -> Dictionary:
 
 func read_dict(d: Dictionary, goods: Dictionary) -> void:
 	for k in KEPT:
-		set(k, d[k])
+		if d.has(k):                   # saves from before a field existed keep its default
+			set(k, d[k])
 	pos = Vector2i(d.x, d.y)
 	growth = d.growth
 	weapon = goods[d.weapon] if d.weapon != "" else null

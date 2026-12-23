@@ -78,6 +78,9 @@ func meet() -> Array:
 
 func by_hand() -> void:
 	expect("Fire & Wind" in words(), "the game opens on the title")
+	expect(await push("Classes") and "Chevalier" in words() and "Duelist's Eye" in words(), "the title lists the classes")
+	expect(await push("Savant") and "Runemaster" in words(), "each line of classes has its page")
+	await push("Back")
 	await push("New campaign")
 	await push("Normal")
 	expect("Chapter 1" in words() and "Who marches: 7" in words(), "a new campaign opens on the brief, with 7 people to march")
@@ -89,20 +92,42 @@ func by_hand() -> void:
 	await push("Shop")
 	expect(await push("Potion"), "the shop sells a potion")
 	expect(main.state.gold == gold - 100 and main.state.members[who].inventory.has("potion"), "it is paid for and carried")
+	var other: String = main.state.army()[1]
+	var had: int = main.state.members[other].inventory.count("potion")
+	await push("Pack")
+	var at: int = main.state.members[who].inventory.find("potion")
+	var gives: Array = main.screens.find_children("*", "Button", true, false).filter(func(x): return x.text == "Give to...")
+	if gives.size() > at:
+		gives[at].pressed.emit()
+		await process_frame
+		await process_frame
+	expect(await push(DB.person(other) + ","), "the pack offers to give the potion to %s" % DB.person(other))
+	expect(not main.state.members[who].inventory.has("potion") and main.state.members[other].inventory.count("potion") == had + 1,
+		"the potion changes hands")
+	expect("gave the Potion to" in words(), "the camp says who gave what")
 	main.state.members[who].level = 10
 	main.state.gold = 5000
 	main.state.members[who].inventory.append("master_seal")
 	var before: int = main.state.members[who].stats.strength + main.state.members[who].stats.defence + main.state.members[who].stats.skill
 	await push("Promote")
+	var lists: Array = main.screens.find_children("*", "ItemList", true, false)
+	expect(lists.size() and lists[0].get_item_text(main.state.army().find(who)).ends_with("can promote"),
+		"the camp list marks the soldier who can promote")
 	expect(await push("Promote to"), "a level 10 soldier with a Master Seal can be promoted")
 	var m: Dictionary = main.state.members[who]
 	expect(m.cls != DB.people[who].cls and m.stats.strength + m.stats.defence + m.stats.skill > before, "the class and stats change")
 	expect(not "master_seal" in m.inventory and main.state.can_use(who, m.inventory[0]), "the seal is used up and the weapon in hand fits the class")
+	var skill: Dictionary = DB.d.skills[DB.d.class_tree[m.cls].skills[0]]
+	expect(skill.name in words(), "the camp shows the new class's skill, %s" % skill.name)
 	for t in ["Bonds", "Pack", "Done"]:
 		expect(await push(t), "camp: " + t)
 
 	await push("To the field")
 	expect(main.mode == "idle" and main.b != null, "the battle starts on your phase")
+	var promoted: Array = main.b.sides.player.filter(func(u): return u.key == who)
+	if promoted.size():
+		expect(promoted[0].skills == DB.d.class_tree[m.cls].skills and skill.name in main.describe(promoted[0]),
+			"the promoted soldier fights with the class's skill, and the panel says so")
 	var met := meet()
 	var me = met[0]
 	var foe = met[1]
@@ -176,9 +201,30 @@ func by_hand() -> void:
 	main.save_battle()
 	expect(main.b == null and "suspended" in words(), "Iron suspends and leaves")
 	await push("Continue")
-	expect(main.b != null and not FileAccess.file_exists(main.run.file("suspend.json")), "a suspended battle is used up by loading it")
+	expect(main.b != null and FileAccess.file_exists(main.run.file("suspend.json")), "Iron goes on keeping the battle while it is played")
+	# closing the game without suspending must not start the chapter again, or change a roll
+	var snap := func(): return [main.b.all_units().map(func(u): return [u.uid, u.pos, u.hp, u.done]), main.b.dice.s, main.b.turn]
+	main.b.dice.next()
+	main.b.living("player")[0].done = true
+	main.to_idle()                                   # as when an action has finished
+	var kept: Array = snap.call()
+	main.leave_battle()
+	main.screens.title()
+	await push("Continue")
+	expect(main.b != null and kept == snap.call(), "Iron: closing mid-battle resumes it as it was, with the same dice")
+	main.end_turn()
+	main.leave_battle()
+	main.screens.title()
+	await push("Continue")
+	expect(main.b != null and main.mode == "ai", "Iron: closing after ending the turn resumes the others' phase")
+	expect(await until("idle", 20000) and main.b.turn == 2, "and then turn 2 begins")
 	main.b.finish("lose", "a test")
 	await until("over")
+	main.leave_battle()
+	main.screens.title()
+	await push("Continue")
+	await until("over")
+	expect(main.b != null and main.b.result == "lose", "Iron: closing on the defeat banner cannot take the last move back")
 	await process_frame
 	await push("Continue", main.buttons)
 	expect("campaign is over" in words() and main.run.closed(), "losing ends an Iron campaign")
@@ -188,6 +234,7 @@ func by_hand() -> void:
 	await until("over")
 	await process_frame
 	await push("Continue", main.buttons)
+	expect(not FileAccess.file_exists(main.run.file("suspend.json")), "Hardcore: a lost battle is not kept")
 	expect(await push("Start the chapter again") and "Chapter 1" in words(), "Hardcore starts the chapter again")
 
 	# a won chapter stays won: quitting on the results screen must not bring back its start

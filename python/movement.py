@@ -31,7 +31,11 @@ def unit_movement(unit) -> int:
     """Movement points `unit` can spend per turn (status penalties included,
     never below 1)."""
     import status_effects
-    return max(1, _base_movement(unit) - status_effects.move_penalty(unit))
+    out = _base_movement(unit) - status_effects.move_penalty(unit)
+    if getattr(unit, "ailments", None):                   # the promoted classes' ailments (campaign.skill_rules)
+        from campaign import skill_rules
+        out += skill_rules.move_bonus(unit)
+    return max(1, out)
 
 
 def _base_movement(unit) -> int:

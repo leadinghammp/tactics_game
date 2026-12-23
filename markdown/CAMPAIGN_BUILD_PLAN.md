@@ -62,3 +62,15 @@ Listed as they are made, so the user can overrule them.
 - A partner's death moves the survivor toward the fallen partner's belief.
 - World map: battlefields placed by region from world_lore.py; city and keep battlefields stand in riverlands
   and frontier country; three rivers run through the river battlefields to meet at Silvermarch.
+- Classes built out (2026-12-21, `python/campaign/class_book.py`, reference `markdown/CLASS_BOOK.md`): every promoted
+  class has its own weapons, move, mount or armour, growth and one skill (a second promotion keeps the first's
+  skill). Base classes are unchanged and have no skills. Tomes are
+  split into three schools (anima, dark, light) and every tome has an iron-steel-silver line. Promotion adds
+  +3 HP (first) / +4 HP (second) to class_tree's formula bonus. Mounted promotions move 7 (Courser 8), heavy
+  armour 4. Elemental specialists are handed a tome of their element. Enemies are not promoted and have no
+  skills. The skills are played in Godot and mirrored in Python (`python/campaign/skill_rules.py`); parity runs
+  6-11 promote the army (72 classes take the field) and match blow by blow. Recruits who join at level 10+
+  bring a Master Seal, at 20+ both seals. Auto-play (skilled units only) heals from the whole staff reach,
+  ends ailments, and lets staff-and-weapon classes switch. `godot/tools/promotion_sim.gd`: with
+  auto-play, promoting lifts first-try wins from 45% to about 51%, but few soldiers reach level 20 by chapter 28,
+  so second promotions are rare at the design document's gate of 20.

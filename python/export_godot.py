@@ -48,7 +48,7 @@ MOVES = ("stand", "attack", "critical", "dodge", "hurt", "death")
 # The camp of the 28-chapter campaign. The class tree's own level gates (5 and 8) were lowered for the old
 # five-chapter game; the design document's gates for a full-length game are 10 and 20.
 PROMOTION_LEVELS = {1: gear.SEALS["master_seal"][2], 2: gear.SEALS["advanced_seal"][2]}
-CAMP = dict(gold_start=500, gold_per_chapter=100, carry=5,
+CAMP = dict(gold_start=500, gold_per_chapter=100, carry=state.CARRY,
             goods=["potion", "vulnerary", "elixir", "master_seal", "advanced_seal"],
             tomes=[])                                   # every tome now has its own iron-steel-silver line in gear.TIERS
 
@@ -257,8 +257,13 @@ def write_battle() -> None:
               if (RIGBY / f"{k}_rigby_sheet.png").exists()]
     for key in people:
         pack_fighter(key)
+    # the promoted classes (paint_promoted.py): players only, so no team colours
+    promoted = sorted(p.name[:-len("_rigby_sheet.png")] for p in RIGBY.glob("promo_*_rigby_sheet.png"))
+    for key in promoted:
+        pack_fighter(key)
     size = sum(p.stat().st_size for d in ("battle", "portraits") for p in (OUT / d).iterdir())
-    print(f"{n} painted fighters and portraits, {len(people)} more people, {len(made)} classes: {size / 1048576:.1f} MB")
+    print(f"{n} painted fighters and portraits, {len(people)} more people, {len(made)} classes, "
+          f"{len(promoted)} promoted classes: {size / 1048576:.1f} MB")
 
 
 # ── sound ───────────────────────────────────────────────────────────────────

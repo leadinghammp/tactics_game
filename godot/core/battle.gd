@@ -45,6 +45,7 @@ var goals: Array = []                      # the marked ground
 var exits: Array = []
 var waves := {}                            # turn -> [[x, y, role], ...]
 var news: Array = []                       # lines for the screen: level-ups, arrivals
+var plunder := 0                           # gold taken by skills in this battle, paid if it is won
 
 
 # ── setup ────────────────────────────────────────────────────────────────
@@ -104,7 +105,15 @@ func player_unit(key: String, p: Vector2i):
 	var c: Dictionary = DB.people[key]
 	var m: Dictionary = st.members[key]
 	var u = Unit.new()
-	_dress(u, DB.d.player_classes[c.cls], m.stats, m.level, m.inventory)
+	var k: Dictionary = DB.d.class_tree[m.cls]
+	_dress(u, DB.d.player_classes[k.line], m.stats, m.level, m.inventory)     # the line held now, which may not be the first
+	if k.tier > 0:          # a promoted class moves, rides and grows its own way; base classes are player_classes
+		u.move = k.move
+		u.mounted = k.mounted
+		u.armoured = k.armoured
+		u.sheet = k.sheet
+		u.growth = k.growth.map(func(g): return DB.round_even(g * 100))
+		u.skills = k.skills.duplicate()
 	u.uid = DB.order[key] + 1
 	u.name = c.name
 	u.title = st.class_title(key)
@@ -294,7 +303,52 @@ static func dist(a: Vector2i, b: Vector2i) -> int:
 
 
 static func reaches(u, d: int) -> bool:
-	return u.weapon != null and d >= u.weapon.range[0] and d <= u.weapon.range[1]
+	if u.weapon == null:
+		return false
+	var r: Array = reach_of(u)
+	return d >= r[0] and d <= r[1]
+
+
+## [nearest, farthest] the weapon in hand strikes or heals, skills included
+static func reach_of(u) -> Array:
+	if u.weapon == null:
+		return [1, 0]
+	if u.skills.is_empty():
+		return u.weapon.range
+	var r: Array = u.weapon.range.duplicate()
+	for p in DB.parts(u.skills, "reach"):
+		if wields(u, p.weapon):
+			r[0] = maxi(1, r[0] + p.lo)
+			r[1] += p.hi
+	return r
+
+
+## does the weapon in hand match a skill's weapon: a kind, type or element, or a list of them
+static func wields(u, want) -> bool:
+	if want == null:
+		return true
+	if u.weapon == null:
+		return false
+	var w: Dictionary = u.weapon
+	var mine := [w.type, w.get("kind", w.type), str(w.element) if w.get("element") != null else ""]
+	if want is String:
+		return want in mine
+	for x in want:
+		if x in mine:
+			return true
+	return false
+
+
+static func skilled(u, kind: String) -> bool:
+	return u.skills.size() > 0 and DB.parts(u.skills, kind).size() > 0
+
+
+## move left after ailments
+static func move_of(u) -> int:
+	var out: int = u.move
+	for s in u.status:
+		out += DB.d.statuses[s].get("move", 0)
+	return maxi(0, out)
 
 
 func targets_from(u, p: Vector2i) -> Array:
@@ -306,7 +360,9 @@ func targets_from(u, p: Vector2i) -> Array:
 func patients_from(u, p: Vector2i) -> Array:
 	if not u.staff():
 		return []
-	return living(u.team).filter(func(t): return t != u and t.hp < t.max_hp and reaches(u, dist(p, t.pos)))
+	var cleanse: bool = _heal_parts(u)[1]
+	return living(u.team).filter(func(t): return t != u and (t.hp < t.max_hp or (cleanse and t.status.size())) \
+		and reaches(u, dist(p, t.pos)))
 
 
 func can_talk(speaker, target) -> bool:
@@ -349,6 +405,13 @@ func visible():
 ## through, nobody else.
 func flood(u, budget: int, occ: Dictionary) -> Dictionary:
 	var costs := mount if u.mounted else foot
+	var easy := ""                          # terrain a skill lets it cross for 1
+	var through := false                    # a skill lets it pass enemy units
+	if u.skills.size():
+		for p in DB.parts(u.skills, "path"):
+			easy += p.marks
+		through = skilled(u, "pass")
+	var wall: int = DB.d.rules.impassable
 	var spent := {u.pos: 0}
 	var from := {u.pos: u.pos}
 	var open: Array[Vector2i] = [u.pos]
@@ -361,10 +424,13 @@ func flood(u, budget: int, occ: Dictionary) -> Dictionary:
 			var q: Vector2i = p + d
 			if q.x < 0 or q.y < 0 or q.x >= w or q.y >= h:
 				continue
-			var c := here + costs[q.y * w + q.x]
+			var step: int = costs[q.y * w + q.x]
+			if easy != "" and step < wall and lay.terrain[q.y][q.x] in easy:
+				step = 1
+			var c := here + step
 			if c > budget or spent.get(q, 1000000) <= c:
 				continue
-			if occ.has(q) and occ[q].team != u.team:
+			if occ.has(q) and occ[q].team != u.team and not (through and occ[q].team in _foe_teams(u)):
 				continue
 			spent[q] = c
 			from[q] = p
@@ -382,13 +448,13 @@ func occupied() -> Dictionary:
 ## tiles the unit can end its move on, its own included, in reading order by column
 func moves(u) -> Array:
 	var occ := occupied()
-	var out := flood(u, u.move, occ).keys().filter(func(p): return not occ.has(p) or occ[p] == u)
+	var out := flood(u, move_of(u), occ).keys().filter(func(p): return not occ.has(p) or occ[p] == u)
 	out.sort()
 	return out
 
 
 func path_to(u, dest: Vector2i) -> Array:
-	var from := flood(u, u.move, occupied())
+	var from := flood(u, move_of(u), occupied())
 	var out := [dest]
 	if from.has(dest):
 		while out[0] != u.pos:
@@ -435,48 +501,208 @@ func support_for(u, p: Vector2i) -> Array:
 	return [2 * r, 2 * r, r, close, close]
 
 
+const ADDS := ["hit", "avoid", "crit", "dodge", "dmg", "prot", "def", "res", "aspd", "luck"]
+
+
+static func _foe_teams(u) -> Array:
+	return ["player", "ally", "npc"] if u.team == "enemy" else (["enemy"] if u.team in ["player", "ally"] else [])
+
+
+## does a skill part's condition hold for u fighting foe, u standing on `at`, `gap` tiles apart
+func _holds(p: Dictionary, u, foe, opening: bool, at: Vector2i, gap: int) -> bool:
+	var when: String = p.get("when", "any")
+	if (when == "attack" and not opening) or (when == "defend" and opening):
+		return false
+	if p.has("weapon") and not wields(u, p.weapon):
+		return false
+	if p.has("at") and gap != p.at:
+		return false
+	match p.get("vs", ""):
+		"mounted":
+			if not foe.mounted:
+				return false
+		"armoured":
+			if not foe.armoured:
+				return false
+		"magic":
+			if foe.weapon == null or not foe.weapon.magic:
+				return false
+		"hurt":
+			if foe.hp * 2 > foe.max_hp:
+				return false
+	match p.get("self", ""):
+		"full":
+			if u.hp < u.max_hp:
+				return false
+		"hurt":
+			if u.hp * 2 > u.max_hp:
+				return false
+	match p.get("place", ""):
+		"cover":
+			if ter(at).avoid <= 0:
+				return false
+		"open":
+			if ter(at).avoid > 0:
+				return false
+	var near: String = p.get("near", "")
+	if near != "":
+		var by := living(u.team).filter(func(a): return a != u and a != foe and not a.noncombat and dist(a.pos, at) == 1)
+		if near == "ally" and by.is_empty():
+			return false
+		if near == "alone" and by.size():
+			return false
+		if near == "lord" and not by.any(func(a): return a.lord):
+			return false
+	return true
+
+
+static func _add(into: Dictionary, add: Dictionary) -> void:
+	for k in add:
+		into[k] = into.get(k, 0) + add[k]
+
+
+## what skills, allies' auras and ailments add to u's numbers in a fight with foe, u standing on `at`
+func mods(u, foe, opening: bool, at: Vector2i, gap: int) -> Dictionary:
+	var out := {}
+	if u.skills.size():
+		for p in DB.parts(u.skills, "mod"):
+			if _holds(p, u, foe, opening, at, gap):
+				_add(out, p.add)
+	var seen := {}
+	for a in sides[u.team]:
+		if a == u or a.skills.is_empty() or a.hp <= 0 or a.gone:
+			continue
+		for p in DB.parts(a.skills, "aura"):
+			if not seen.has(p.skill) and dist(a.pos, at) <= p.range:
+				seen[p.skill] = true                # one banner of a kind counts once
+				_add(out, p.add)
+	for s in u.status:
+		_add(out, DB.d.statuses[s].get("add", {}))
+	return out
+
+
+## how many blows these numbers strike in one exchange: the double, and a brave skill's extra opening blow
+static func blows(f: Dictionary) -> int:
+	return (2 if f.dbl else 1) + f.get("times", 1) - 1
+
+
+## names of the skills at work for `u` in this fight: its own conditions met, and allies' auras reaching it
+func active_skills(u, foe, opening: bool, at: Vector2i, gap: int) -> Array:
+	var out: Array = []
+	for s in u.skills:
+		var parts: Array = DB.parts([s])
+		if parts.any(func(p): return p.kind == "mod" and _holds(p, u, foe, opening, at, gap)) \
+				or (opening and parts.any(func(p): return p.kind == "brave" and wields(u, p.weapon))) \
+				or (opening and parts.any(func(p): return p.kind == "nocounter" and _holds(p, u, foe, true, at, gap))) \
+				or (parts.any(func(p): return p.kind == "versatile")) \
+				or (not opening and u.hp * 2 <= u.max_hp and parts.any(func(p): return p.kind == "vantage")) \
+				or (not opening and gap <= 2 and not reaches(u, gap) and parts.any(func(p): return p.kind == "counter")):
+			out.append(DB.d.skills[s].name)
+	for a in sides[u.team]:
+		if a == u or a.skills.is_empty() or a.hp <= 0 or a.gone:
+			continue
+		for p in DB.parts(a.skills, "aura"):
+			var called: String = "%s (%s)" % [DB.d.skills[p.skill].name, a.name]
+			if dist(a.pos, at) <= p.range and not out.any(func(x): return x.begins_with(DB.d.skills[p.skill].name)):
+				out.append(called)
+	return out
+
+
+## tiles an aura of this unit reaches (empty when it has none)
+func aura_tiles(u) -> Array:
+	var r := 0
+	for p in DB.parts(u.skills, "aura"):
+		r = maxi(r, p.range)
+	var out: Array = []
+	for dy in range(-r, r + 1):
+		for dx in range(absi(dy) - r, r - absi(dy) + 1):
+			var q: Vector2i = u.pos + Vector2i(dx, dy)
+			if r > 0 and q != u.pos and inside(q):
+				out.append(q)
+	return out
+
+
 static func attack_speed(u) -> int:
 	return u.speed - maxi(0, u.weapon.weight - DB.d.rules.constitution) if u.weapon != null else u.speed
 
 
 ## one side striking the other; `ground` is the target's tile
-func strike(s, t, ground: Dictionary, help: Array, cover: Array) -> Dictionary:
+## `sm` and `tm` are what mods() adds to the striker and the target
+func strike(s, t, ground: Dictionary, help: Array, cover: Array, sm := {}, tm := {}) -> Dictionary:
 	var sw: Dictionary = s.weapon
 	var edge: int = DB.d.rules.triangle[sw.item_id + "|" + t.weapon.item_id] if t.weapon != null else 0
-	var hit: int = mini(99, s.skill * 2 + sw.hit) + edge * 15 + help[0] - maxi(0, t.speed * 2 + t.luck) - ground.avoid - cover[1]
+	if edge < 0 and skilled(s, "versatile"):
+		edge = 0
+	var luck: int = t.luck + tm.get("luck", 0)
+	var hit: int = mini(99, s.skill * 2 + sw.hit) + edge * 15 + help[0] + sm.get("hit", 0) - maxi(0, t.speed * 2 + luck) \
+		- ground.avoid - cover[1] - tm.get("avoid", 0)
 	var pierce: int = 2 * sw.might if t.armoured and sw.get("effective", "") == "armour" else 0
-	var dmg: int = maxi(0, (s.magic if sw.magic else s.strength) + sw.might) + edge + help[3] + pierce \
-		- maxi(0, t.resistance if sw.magic else t.defence) - ground.defence - cover[4]
-	var crit: int = maxi(0, s.skill / 2 + sw.crit) - maxi(0, t.luck) - cover[2]
-	return {"hit": clampi(hit, 0, 100), "dmg": maxi(0, dmg), "crit": clampi(crit, 0, 100), "edge": edge,
-		"dbl": attack_speed(s) - attack_speed(t) >= DB.d.rules.double_gap}
+	var guard: int = t.resistance + tm.get("res", 0) if sw.magic else t.defence + tm.get("def", 0)
+	var dmg: int = maxi(0, (s.magic if sw.magic else s.strength) + sw.might) + edge + help[3] + pierce + sm.get("dmg", 0) \
+		- maxi(0, guard) - ground.defence - cover[4] - tm.get("prot", 0)
+	var crit: int = maxi(0, s.skill / 2 + sw.crit + sm.get("crit", 0)) - maxi(0, luck) - cover[2] - tm.get("dodge", 0)
+	return {"hit": clampi(hit, 0, 100), "dmg": maxi(0, dmg), "crit": clampi(crit, 0, 100), "edge": edge, "times": 1,
+		"dbl": attack_speed(s) + sm.get("aspd", 0) - attack_speed(t) - tm.get("aspd", 0) >= DB.d.rules.double_gap}
 
 
 ## the numbers for `a` attacking `d` from tile `from`; .counter is empty when the target cannot strike back
 func forecast(a, d, from: Vector2i) -> Dictionary:
 	var help := support_for(a, from)
 	var cover := support_for(d, d.pos)
-	var out := strike(a, d, ter(d.pos), help, cover)
+	var gap := dist(from, d.pos)
+	var am := mods(a, d, true, from, gap)
+	var dm := mods(d, a, false, d.pos, gap)
+	var out := strike(a, d, ter(d.pos), help, cover, am, dm)
+	if a.skills.size() and DB.parts(a.skills, "brave").any(func(p): return wields(a, p.weapon)):
+		out.times = 2
 	out.counter = {}
-	if d.weapon != null and not d.staff() and reaches(d, dist(from, d.pos)):
-		out.counter = strike(d, a, ter(from), cover, help)
+	var answers: bool = reaches(d, gap) or (gap <= 2 and skilled(d, "counter"))
+	if a.skills.size() and DB.parts(a.skills, "nocounter").any(func(p): return _holds(p, a, d, true, from, gap)):
+		answers = false
+	if d.weapon != null and not d.staff() and answers:
+		out.counter = strike(d, a, ter(from), cover, help, dm, am)
 	return out
 
 
+func _chance(u, p: Dictionary) -> bool:
+	return dice.roll(1, 100) <= p.get("chance", 0) + int(p.get("per_skill", 0.0) * u.skill)
+
+
 func _roll(s, t, f: Dictionary) -> Dictionary:
-	var ev := {"by": s, "on": t, "hit": dice.roll(1, 100) <= f.hit, "crit": false, "dmg": 0, "hp_after": t.hp}
+	var ev := {"by": s, "on": t, "hit": dice.roll(1, 100) <= f.hit, "crit": false, "dmg": 0, "hp_after": t.hp, "skills": []}
 	if not ev.hit:
 		return ev
 	var dmg: int = f.dmg
+	var procs: Array = DB.parts(s.skills, "proc").filter(func(p): return p.on == "hit" and wields(s, p.get("weapon"))) \
+		if s.skills.size() else []
+	for p in procs:
+		if p.effect == "luna" and _chance(s, p):
+			dmg += maxi(0, t.resistance if s.weapon.magic else t.defence) / 2
+			ev.skills.append(p.skill)
 	if dice.roll(1, 100) <= f.crit:
 		dmg *= 3
 		ev.crit = true
-	if s.cls == "assassin" and not t.boss and dmg < t.hp and dice.roll(1, 100) <= 10:      # lethality
-		dmg = t.hp
-		ev.crit = true
+	for p in procs:
+		if p.effect == "lethal" and not t.boss and dmg < t.hp and _chance(s, p):
+			dmg = t.hp
+			ev.crit = true
+			ev.skills.append(p.skill)
+	if t.skills.size():
+		for p in DB.parts(t.skills, "proc"):
+			if p.on == "struck" and p.effect == "pavise" and dmg > 0 and _chance(t, p):
+				dmg /= 2
+				ev.skills.append(p.skill)
 	ev.dmg = mini(dmg, t.hp)
 	t.hp -= ev.dmg
 	ev.hp_after = t.hp
+	for p in procs:
+		if p.effect == "sol" and ev.dmg > 0 and s.hp < s.max_hp and _chance(s, p):
+			s.hp = mini(s.max_hp, s.hp + ev.dmg)
+			ev.skills.append(p.skill)
+		elif DB.d.statuses.has(p.effect) and t.hp > 0 and _chance(s, p):
+			t.status[p.effect] = DB.d.statuses[p.effect].turns
+			ev.skills.append(p.skill)
+	ev.by_hp = s.hp
 	return ev
 
 
@@ -489,19 +715,27 @@ func fight(a, d) -> Array:
 	var f := forecast(a, d, a.pos)
 	var c: Dictionary = f.counter
 	var ran: bool = d.fleeing
-	var out := [_roll(a, d, f)]
-	if d.hp > 0 and not c.is_empty():
-		out.append(_roll(d, a, c))
-	if d.hp > 0 and a.hp > 0 and f.dbl:
-		out.append(_roll(a, d, f))
-	if d.hp > 0 and a.hp > 0 and not c.is_empty() and c.dbl:
-		out.append(_roll(d, a, c))
+	var mine: Array = [[a, d, f]]
+	var opening: Array = []                               # a brave skill doubles the opening blow only
+	for i in f.times:
+		opening.append([a, d, f])
+	var theirs: Array = [] if c.is_empty() else [[d, a, c]]
+	var order: Array = (theirs + opening) if theirs.size() and d.hp * 2 <= d.max_hp and skilled(d, "vantage") else (opening + theirs)
+	if f.dbl:
+		order += mine
+	if theirs.size() and c.dbl:
+		order += theirs
+	var out: Array = []
+	for s in order:
+		if a.hp > 0 and d.hp > 0:
+			out.append(_roll(s[0], s[1], s[2]))
 	var dealt := {a: 0, d: 0}
 	for s in out:
 		dealt[s.by] += s.dmg
 	var for_a := worth(a, d, d.hp <= 0, dealt[a] > 0)
 	var for_d := worth(d, a, a.hp <= 0, dealt[d] > 0)
 	_after_fight(a, d, ran)
+	_skills_after(a, d)
 	if d.team == "player":
 		gain(d, for_d)
 	if a.team == "player":
@@ -544,6 +778,24 @@ func _after_fight(a, d, ran: bool) -> void:
 	check()
 
 
+## gold and strength from a kill, the price of a pact
+func _skills_after(a, d) -> void:
+	for pair in [[a, d], [d, a]]:
+		var me = pair[0]
+		var foe = pair[1]
+		if me.hp <= 0 or foe.hp > 0 or me.skills.is_empty() or foe.team == me.team:
+			continue
+		for p in DB.parts(me.skills, "plunder"):
+			if me.team == "player":
+				plunder += p.gold
+				news.append("%s takes %d gold." % [me.name, p.gold])
+		for p in DB.parts(me.skills, "vigor"):
+			me.hp = mini(me.max_hp, me.hp + maxi(1, me.max_hp * p.pct / 100))
+	if a.hp > 0 and a.skills.size():
+		for p in DB.parts(a.skills, "recoil"):
+			a.hp = maxi(1, a.hp - p.amount)
+
+
 func _provoke(faction: String) -> void:
 	if faction in provoked:
 		return
@@ -562,9 +814,23 @@ func _earn(a: String, b: String, amount: int) -> void:
 	points[k] = points.get(k, 0) + amount
 
 
+## [extra HP, ends ailments] from the healer's skills
+func _heal_parts(a) -> Array:
+	var plus := 0
+	var cleanse := false
+	if a.skills.size():
+		for p in DB.parts(a.skills, "heal"):
+			plus += p.plus
+			cleanse = cleanse or p.get("cleanse", false)
+	return [plus, cleanse]
+
+
 func heal(a, t) -> int:
-	var amount: int = mini(10 + a.magic, t.max_hp - t.hp)
+	var extra := _heal_parts(a)
+	var amount: int = mini(10 + a.magic + extra[0], t.max_hp - t.hp)
 	t.hp += amount
+	if extra[1]:
+		t.status = {}
 	a.done = true
 	if a.team == "player":
 		gain(a, 10)
@@ -576,6 +842,9 @@ func heal(a, t) -> int:
 func gain(u, amount: int) -> void:
 	if amount <= 0 or u.hp <= 0:
 		return
+	if u.skills.size():
+		for p in DB.parts(u.skills, "exp"):
+			amount = int(amount * p.mult)
 	u.exp += amount
 	while u.exp >= 100:
 		u.exp -= 100
@@ -596,10 +865,18 @@ func gain(u, amount: int) -> void:
 ## a potion, vulnerary or elixir from the pack. It does not use up the turn.
 func use_item(u, index: int) -> int:
 	var it: Dictionary = DB.d.items[u.items[index]]
-	var amount: int = mini(it.effect_amount, u.max_hp - u.hp)
+	var amount: int = mini(it.effect_amount + item_bonus(u), u.max_hp - u.hp)
 	u.hp += amount
 	u.items.remove_at(index)
 	return amount
+
+
+static func item_bonus(u) -> int:
+	var out := 0
+	if u.skills.size():
+		for p in DB.parts(u.skills, "items"):
+			out += p.plus
+	return out
 
 
 func hold_weapon(u, item: String) -> void:
@@ -708,6 +985,30 @@ func _mend(teams: Array) -> void:
 			var share: int = ter(u.pos).heal
 			if share:
 				u.hp = mini(u.max_hp, u.hp + maxi(1, u.max_hp * share / 100))
+		for u in living(t):
+			_tick(u)
+
+
+## the start of u's phase: poison bites and ailments wear off, then its own phase skills
+func _tick(u) -> void:
+	for s in u.status.keys():
+		var info: Dictionary = DB.d.statuses[s]
+		if info.has("hp") and u.hp > 1:
+			u.hp = maxi(1, u.hp - info.hp)
+		u.status[s] -= 1
+		if u.status[s] <= 0:
+			u.status.erase(s)
+	if u.skills.is_empty():
+		return
+	for p in DB.parts(u.skills, "phase"):
+		if p.effect == "renew":
+			u.hp = mini(u.max_hp, u.hp + maxi(1, u.max_hp * p.pct / 100))
+		elif p.effect == "rally":
+			for a in living(u.team):
+				if a != u and dist(a.pos, u.pos) == 1:
+					a.hp = mini(a.max_hp, a.hp + p.amount)
+					if p.get("cleanse", false):
+						a.status = {}
 
 
 # ── the computer: enemies and allies ─────────────────────────────────────
@@ -738,7 +1039,7 @@ static func _kill_chance(f: Dictionary, strikes: int, hp: int) -> float:
 
 func _score(u, t, p: Vector2i, weigh: Dictionary) -> float:
 	var f := forecast(u, t, p)
-	var strikes := 2 if f.dbl else 1
+	var strikes := blows(f)
 	var p_kill := _kill_chance(f, strikes, t.hp)
 	var risk := 0.0
 	if not f.counter.is_empty():
@@ -775,7 +1076,7 @@ func plan_ai(u) -> Dictionary:
 			for p in ([u.pos] if u.hold else spots):
 				var d := dist(a.pos, p)
 				var key := [float(a.hp) / a.max_hp, -d, p]
-				if d >= 1 and d <= 2 and (best.is_empty() or key < best[0]):
+				if reaches(u, d) and (best.is_empty() or key < best[0]):
 					best = [key, a, p]
 		if best.size():
 			return {"kind": "heal", "dest": best[2], "target": best[1]}
@@ -868,11 +1169,12 @@ func danger(sight = null) -> Dictionary:
 		if e.weapon == null or e.staff() or (sight != null and not sight.has(e.pos)):
 			continue
 		var hit := {}
-		var hi: int = e.weapon.range[1]
+		var r: Array = reach_of(e)
+		var hi: int = r[1]
 		for o in ([e.pos] if e.hold else moves(e)):
 			for dy in range(-hi, hi + 1):
 				for dx in range(absi(dy) - hi, hi - absi(dy) + 1):
-					if absi(dx) + absi(dy) >= e.weapon.range[0]:
+					if absi(dx) + absi(dy) >= r[0]:
 						hit[o + Vector2i(dx, dy)] = true
 		for p in hit:
 			out[p] = out.get(p, 0) + 1
@@ -900,6 +1202,10 @@ func auto_plan(u, peril: Dictionary) -> Dictionary:
 	var near := talkers_near(u)
 	if near.size():
 		return {"kind": "talk", "dest": u.pos, "target": near[0]}
+	if u.skills.size() and u.cls != "":
+		var p := _auto_switch(u)
+		if not p.is_empty():
+			return p
 	if u.staff():
 		var p := _auto_heal(u)
 		if not p.is_empty():
@@ -938,6 +1244,8 @@ func auto_plan(u, peril: Dictionary) -> Dictionary:
 
 
 func _auto_heal(u) -> Dictionary:
+	if u.skills.size():
+		return _auto_heal_skilled(u)
 	var hurt := living("player").filter(func(a): return a != u and a.hp < 0.7 * a.max_hp)
 	hurt = DB.sorted(hurt, func(a): return float(a.hp) / a.max_hp)
 	for a in hurt:
@@ -948,6 +1256,42 @@ func _auto_heal(u) -> Dictionary:
 		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			if a.pos + d in spots:
 				return {"kind": "heal", "dest": a.pos + d, "target": a}
+	return {}
+
+
+## a promoted soldier who carries both a staff and a weapon: takes up the staff when someone needs mending, else
+## the weapon. Returns the heal, or {} to carry on with the weapon in hand.
+func _auto_switch(u) -> Dictionary:
+	var usable: Array = u.items.filter(func(i): return DB.class_can_use(u.cls, i))
+	var staves: Array = usable.filter(func(i): return DB.d.items[i].type == "staff")
+	var arms: Array = usable.filter(func(i): return DB.d.items[i].type != "staff")
+	if staves.is_empty() or arms.is_empty():
+		return {}
+	var held = u.weapon
+	u.weapon = DB.d.items[staves[0]]
+	var p := _auto_heal(u)
+	u.weapon = held
+	if not p.is_empty():
+		hold_weapon(u, staves[0])
+		return p
+	if u.staff():
+		hold_weapon(u, arms[0])
+	return {}
+
+
+## a healer with skills uses its whole reach, and ends ailments if it can; it heals from as far back as it may
+func _auto_heal_skilled(u) -> Dictionary:
+	var cleanse: bool = _heal_parts(u)[1]
+	var need := living("player").filter(func(a): return a != u and (a.hp < 0.7 * a.max_hp or (cleanse and a.status.size())))
+	need = DB.sorted(need, func(a): return float(a.hp) / a.max_hp)
+	for a in need:
+		if reaches(u, dist(a.pos, u.pos)):
+			return {"kind": "heal", "dest": u.pos, "target": a}
+	var spots := moves(u)
+	for a in need:
+		var from := spots.filter(func(p): return reaches(u, dist(a.pos, p)))
+		if from.size():
+			return {"kind": "heal", "dest": DB.sorted(from, func(p): return dist(a.pos, p), true)[0], "target": a}
 	return {}
 
 
@@ -976,7 +1320,7 @@ func outcome() -> Dictionary:
 	var folk: Array = sides.npc + sides.player.filter(func(u): return u.noncombat)
 	var out := {"won": result == "win", "turns": turn, "captured": captured, "npcs_alive": folk.all(func(u): return u.hp > 0),
 		"dead": [], "units": {}, "talked": [], "killed": killed, "fled": fled, "flee_kills": flee_kills,
-		"boss_killer": boss_killer, "support": points}
+		"boss_killer": boss_killer, "support": points, "gold": plunder}
 	for u in sides.player:
 		if u.key == "":
 			continue
@@ -995,7 +1339,7 @@ func outcome() -> Dictionary:
 
 
 const KEPT := ["n", "turn", "result", "reason", "objective", "captured", "killed", "fled", "flee_kills", "boss_killer",
-	"talked", "provoked", "points", "next_uid"]
+	"talked", "provoked", "points", "next_uid", "plunder"]
 
 
 func to_dict() -> Dictionary:
@@ -1009,7 +1353,8 @@ func to_dict() -> Dictionary:
 func read_dict(state, d: Dictionary) -> void:
 	setup(state, d.n)
 	for k in KEPT:
-		set(k, d[k])
+		if d.has(k):                   # saves from before a field existed keep its default
+			set(k, d[k])
 	boss = null
 	for t in sides:
 		sides[t] = []

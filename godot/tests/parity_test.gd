@@ -1,6 +1,8 @@
 extends SceneTree
 ## Replays campaigns recorded by the Python rules (python/godot_parity.py) and compares every phase:
 ##   godot --headless --path godot -s tests/parity_test.gd [-- --run=0]
+## Runs recorded with "promote" promote the army before each chapter (promote_army, the same rule as Python's), so
+## the promoted classes' skills are compared too.
 
 const DB = preload("res://core/db.gd")
 const State = preload("res://core/state.gd")
@@ -68,14 +70,42 @@ func compare(st, s: Dictionary, name: String) -> void:
 		same(name + " house " + k, [st.houses[k].stance, st.houses[k].head], [s.stance[k], s.heads[k] if s.heads[k] != null else ""])
 	for k in s.members:
 		var m: Dictionary = st.members[k]
-		same(name + " member " + k, [m.status, m.level, m.exp, DB.d.rules.stats.map(func(x): return m.stats[x]), m.inventory], s.members[k])
+		same(name + " member " + k, [m.status, m.level, m.exp, DB.d.rules.stats.map(func(x): return m.stats[x]), m.inventory, m.cls],
+			s.members[k])
+
+
+## before a chapter of a promoting run: everyone at a level gate takes a seal (unless carrying one) and one of their
+## next classes, taken in turn: `turn` is the seed plus the promotions made so far (python/godot_parity.py)
+func promote_army(st, turn: int) -> Array:
+	var done: Array = []
+	for k in st.army():
+		var m: Dictionary = st.members[k]
+		var options: Array = DB.d.class_tree.keys().filter(func(id): return DB.d.class_tree[id].parent == m.cls)
+		if options.is_empty():
+			continue
+		var pick: String = options[(turn + done.size()) % options.size()]
+		var c: Dictionary = DB.d.class_tree[pick]
+		if m.level < c.level and st.chapter >= c.level - 2:        # laggards lifted, so most classes take the field
+			m.level = c.level
+		if m.level < c.level:
+			continue
+		if not c.item in m.inventory:
+			m.inventory.append(c.item)
+		if st.promote(k, pick):
+			done.append([k, pick])
+	return done
 
 
 func campaign(run: Dictionary) -> void:
 	var dice = Dice.new(run.seed)
 	var st = State.new()
 	st.start("normal", run.seed)
+	var ups := 0
 	for rec in run.chapters:
+		if run.get("promote", false):
+			var made: Array = promote_army(st, run.seed + ups)
+			ups += made.size()
+			same("seed %d, before chapter %d promotions" % [run.seed, rec.chapter], made, rec.promoted)
 		var out := {}
 		for i in rec.tries.size():
 			var t: Dictionary = rec.tries[i]

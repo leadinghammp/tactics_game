@@ -90,6 +90,12 @@ static func upgrade(inventory: Array, n: int) -> Array:
 		return i)
 
 
+## the seals someone joining at this level brings, so a late recruit can promote up to the level it came at
+static func seals_for(level: int) -> Array:
+	var out: Array = d.items.keys().filter(func(i): return d.items[i].get("seal", false) and level >= d.items[i].at)
+	return sorted(out, func(i): return d.items[i].at)
+
+
 static func join_level(n: int) -> int:
 	return maxi(1, round_even(0.8 * n))
 
@@ -116,3 +122,37 @@ static func chances(n: int) -> Array:
 				out.append({"key": c.key, "how": j[2], "need": j[3],
 					"routes": null if j[1] == null else j[1].map(func(r): return str(r))})
 	return out
+
+
+# ── classes and skills ───────────────────────────────────────────────────
+## what a class must know to hold this item: a tome's school, else the weapon type ("" for goods)
+static func kind_of(item: String) -> String:
+	var it: Dictionary = d.items[item]
+	return it.get("kind", it.get("type", ""))
+
+
+static func class_can_use(cls: String, item: String) -> bool:
+	return d.items[item].has("type") and kind_of(item) in d.class_tree[cls].weapons
+
+
+## "swords, lances and bows"
+static func weapon_words(cls: String) -> String:
+	var words: Array = d.class_tree[cls].weapons.map(func(k): return d.kind_names[k])
+	if words.size() < 2:
+		return words[0] if words.size() else "nothing"
+	return ", ".join(words.slice(0, words.size() - 1)) + " and " + words[-1]
+
+
+## every skill part of these skill ids, each with its skill id in .skill, kinds filtered when given
+static func parts(skills: Array, kind := "") -> Array:
+	var out: Array = []
+	for s in skills:
+		for p in d.skills[s].parts:
+			if kind == "" or p.kind == kind:
+				out.append(p.merged({"skill": s}))
+	return out
+
+
+## the skills a member of the army with this class would carry
+static func class_skills(cls: String) -> Array:
+	return d.class_tree[cls].skills

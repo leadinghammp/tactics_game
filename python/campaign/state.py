@@ -58,6 +58,9 @@ def quadrant_of(x: float, y: float) -> int:
     return int(ang // 90) % 4
 
 
+CARRY = 5                            # things one soldier carries (the Godot camp; export_godot writes it)
+
+
 @dataclass
 class Member:
     key: str
@@ -68,6 +71,7 @@ class Member:
     inventory: list = field(default_factory=list)  # item ids
     joined: int = 1
     fallen: int | None = None
+    cls: str = ""                    # class tree id (campaign.class_book); "" in saves from before promotion
 
 
 @dataclass
@@ -180,8 +184,8 @@ class CampaignState:
         stats = classes.stats_at(t, lvl)
         for stat, n in c.tweak:
             stats[stat] = stats.get(stat, 0) + n
-        self.members[key] = Member(key, "army", lvl, 0, stats, [gear.weapon_for(t.weapon, chapter), "vulnerary"],
-                                   chapter)
+        self.members[key] = Member(key, "army", lvl, 0, stats, [gear.weapon_for(t.weapon, chapter), "vulnerary"] + gear.seals_for(lvl),
+                                   chapter, cls=c.cls)
         self.belief.add(key, c.weight, c.belief(), 1.0 - c.stubborn)
         for h in self.houses.values():
             for s in h.successors:
@@ -191,6 +195,92 @@ class CampaignState:
             self.events.append(("join", key, how))
             self.history.append(("join", chapter, key, how))
             self._floor()
+
+    # ─── promotion: the Godot camp's rule (core/state.gd promote), here for the parity recorder ─────────────
+    def promote(self, key: str, cls_id: str) -> bool:
+        """Promote a member into cls_id: the level gate, the seal used up, the stat bonus, and the weapon a class
+        that changes weapons (or an elemental specialist) is handed."""
+        from campaign import class_book, skill_rules
+        book = skill_rules.book()
+        m = self.members[key]
+        c = book.get(cls_id)
+        if c is None or c["parent"] != (m.cls or roster.BY_KEY[key].cls) or not c["tier"]:
+            return False
+        seal = list(gear.SEALS)[c["tier"] - 1]
+        if m.level < gear.SEALS[seal][2] or seal not in m.inventory:
+            return False
+        m.inventory.remove(seal)
+        m.cls = cls_id
+        for stat, n in c["bonus"].items():
+            m.stats[stat] += n
+        self._arm(key)
+        return True
+
+    @staticmethod
+    def path_bonus(cls_id: str) -> dict:
+        """The stat bonuses a class carries: its own and those of the classes it was promoted from."""
+        from campaign import skill_rules
+        book, out = skill_rules.book(), {}
+        while cls_id:
+            c = book[cls_id]
+            for stat, n in c["bonus"].items():
+                out[stat] = out.get(stat, 0) + n
+            cls_id = c["parent"]
+        return out
+
+    def reclass(self, key: str, cls_id: str) -> bool:
+        """Any member into any class of the tree, with no level or seal: the stats lose the old class line's promotion
+        bonuses and gain the new one's (never below 1 HP or 0), level and experience stay, and the member is handed a
+        weapon of the new class if nothing carried fits. False for an unknown member or class."""
+        from campaign import skill_rules
+        m = self.members.get(key)
+        if m is None or cls_id not in skill_rules.book():
+            return False
+        was, now = self.path_bonus(m.cls or roster.BY_KEY[key].cls), self.path_bonus(cls_id)
+        for stat in m.stats:
+            m.stats[stat] = max(1 if stat == "hp" else 0, m.stats[stat] - was.get(stat, 0) + now.get(stat, 0))
+        m.cls = cls_id
+        self._arm(key)
+        self._make_room(key)
+        return True
+
+    def _make_room(self, key: str) -> None:
+        """A reclass hands a weapon to a full pack: weapons the class cannot use go first, nothing else is dropped."""
+        from campaign import class_book, skill_rules
+        m = self.members[key]
+        weapons = skill_rules.book()[m.cls]["weapons"]
+        while len(m.inventory) > CARRY:
+            at = next((i for i, x in enumerate(m.inventory) if (gear.combat_dict(x) or {}).get("type")
+                       and class_book.kind_of(gear.combat_dict(x)) not in weapons), -1)
+            if at < 0:
+                break
+            m.inventory.pop(at)
+
+    def _arm(self, key: str) -> None:
+        """After a class change: a class that swaps weapons, or an elemental specialist, is handed its weapon, and the
+        weapon in hand is one the class can use."""
+        from campaign import class_book, skill_rules
+        m = self.members[key]
+        c = skill_rules.book()[m.cls]
+
+        def item(i):
+            return gear.combat_dict(i) or {}
+
+        def can(i):
+            d = item(i)
+            return bool(d.get("type")) and class_book.kind_of(d) in c["weapons"]
+        element = c.get("element") or ""
+        lacking = not any(can(i) for i in m.inventory)
+        if element:                                          # a specialist wants its own element
+            lacking = not any(item(i).get("element") == element for i in m.inventory)
+        if lacking:                                          # a class that swaps weapons is handed its new one
+            lines = [line for line in gear.TIERS if class_book.kind_of(item(line)) == c["weapons"][0]]
+            own = [line for line in lines if item(line).get("element") == element]
+            m.inventory.insert(0, gear.weapon_for((own or lines)[0], self.chapter))
+        if not can(m.inventory[0]):
+            at = next((i for i, x in enumerate(m.inventory) if can(x)), -1)
+            if at >= 0:
+                m.inventory.insert(0, m.inventory.pop(at))
 
     def join(self, key: str, how: str = "") -> bool:
         m = self.members.get(key)

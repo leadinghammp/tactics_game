@@ -18,6 +18,7 @@ from weapons import WeaponType, get_weapon_matchup, WEAPON_MATCHUP_MODIFIERS
 from elements import Element, get_element_matchup, ELEMENT_MATCHUP_MODIFIERS
 from support_conversations import get_support_bonuses
 from status_effects import passives_of, PASSIVES
+from units import DOUBLE_SPEED_GAP
 
 if TYPE_CHECKING:
     from units import Unit
@@ -214,11 +215,18 @@ def _defense_support_modifiers(unit: "Unit", supporters: "list[Unit] | None") ->
     return {"avoid": avoid, "dmg_reduction": dmg_reduction, "crit_reduction": crit_reduction}
 
 
+_NO_MODS: dict = {}
+# The battle being played when someone on the field has a promoted class's skills (campaign.skill_rules), else
+# None. Callers that stand for Godot's forecast() pass it to build_forecast() as ctx.
+SKILL_BATTLE = None
+
+
 def _strike_numbers(striker: "Unit", target: "Unit",
                     target_ter_def: int, target_ter_avo: int,
                     weather_effect: dict | None,
                     striker_supporters: "list[Unit] | None",
-                    target_supporters: "list[Unit] | None") -> dict:
+                    target_supporters: "list[Unit] | None",
+                    sm: dict | None = None, tm: dict | None = None) -> dict:
     """Hit/dmg/crit/double for one side striking the other.
 
     Used for BOTH the attack and the counter, so the two always follow the
@@ -228,26 +236,44 @@ def _strike_numbers(striker: "Unit", target: "Unit",
     """
     sw, tw = striker.weapon, target.weapon
     wt = weapon_triangle_bonus(sw, tw) if tw else 0
+    if wt < 0 and getattr(striker, "cskills", None):      # Versatile: no weapon-triangle disadvantage
+        from campaign import skill_rules
+        if skill_rules.skilled(striker, "versatile"):
+            wt = 0
     magic = bool(sw.get("magic", False))
+    # sm / tm: what the promoted classes' skills, auras and ailments add to the striker and the target
+    # (campaign.skill_rules.mods); empty for everyone else, which leaves these numbers exactly as before
+    sm = sm or _NO_MODS
+    tm = tm or _NO_MODS
+    luck = tm.get("luck", 0)
+    avoid = target.avoid() if not luck else max(0, target.stat("speed") * 2 + target.stat("luck") + luck)
+    guard_mod = tm.get("res" if magic else "def", 0)
+    guard = target.effective_def(not magic) if not guard_mod else \
+        max(0, target.stat("resistance" if magic else "defence") + guard_mod)
+    crit_rate = striker.crit_rate() if not sm.get("crit") else \
+        max(0, striker.stat("skill") // 2 + sw.get("crit", 0) + sm["crit"])
+    crit_avoid = target.crit_avoid() if not luck else max(0, target.stat("luck") + luck)
     hit_mod = weather_effect.get("hit_modifier", 0) if weather_effect else 0
     avoid_mod = weather_effect.get("avoid_modifier", 0) if weather_effect else 0
     off = _offense_support_modifiers(striker, striker_supporters, magic)
     dfn = _defense_support_modifiers(target, target_supporters)
 
-    hit = (striker.hit_rate() + wt * 15 + off["hit"]
-           - target.avoid() - target_ter_avo - dfn["avoid"]
+    hit = (striker.hit_rate() + wt * 15 + off["hit"] + sm.get("hit", 0)
+           - avoid - target_ter_avo - dfn["avoid"] - tm.get("avoid", 0)
            + hit_mod - avoid_mod)
     # Campaign hammers (campaign.gear) count their might three times against armour.
     eff = 2 * sw.get("might", 0) if (sw.get("effective") == "armour" and getattr(target, "armoured", False)) else 0
-    dmg = max(0, striker.effective_atk() + wt + off["dmg"] + eff
-              - target.effective_def(not magic) - target_ter_def - dfn["dmg_reduction"])
-    crit = (striker.crit_rate() + off["crit"]
-            - target.crit_avoid() - dfn["crit_reduction"])
+    dmg = max(0, striker.effective_atk() + wt + off["dmg"] + eff + sm.get("dmg", 0)
+              - guard - target_ter_def - dfn["dmg_reduction"] - tm.get("prot", 0))
+    crit = (crit_rate + off["crit"]
+            - crit_avoid - dfn["crit_reduction"] - tm.get("dodge", 0))
+    aspd = sm.get("aspd", 0) - tm.get("aspd", 0)
     return {
         "hit": max(0, min(100, hit)),
         "dmg": dmg,
         "crit": max(0, min(100, crit)),
-        "dbl": striker.can_double(target),
+        "dbl": striker.can_double(target) if not aspd else
+        striker.attack_speed() + aspd - target.attack_speed() >= DOUBLE_SPEED_GAP,
     }
 
 
@@ -272,7 +298,8 @@ def build_forecast(attacker: Unit, defender: Unit,
                     attacker_supporters: "list[Unit] | None" = None,
                     defender_supporters: "list[Unit] | None" = None,
                     atk_terrain_def: int = 0,
-                    atk_terrain_avo: int = 0) -> dict:
+                    atk_terrain_avo: int = 0,
+                    ctx=None) -> dict:
     """
     Build combat forecast without resolving.
 
@@ -293,13 +320,30 @@ def build_forecast(attacker: Unit, defender: Unit,
     if not attacker.can_use_weapon():
         return dict(_NO_FORECAST, counter={})
 
+    # ctx: the battle, when the promoted classes' skills are on the field (campaign.skill_rules); the attacker
+    # stands where it strikes from
+    am = dm = None
+    if ctx is not None:
+        from campaign import skill_rules as sr
+        gap = abs(attacker.x - defender.x) + abs(attacker.y - defender.y)
+        am = sr.mods(ctx, attacker, defender, True, (attacker.x, attacker.y), gap)
+        dm = sr.mods(ctx, defender, attacker, False, (defender.x, defender.y), gap)
     fc = _strike_numbers(attacker, defender, def_terrain_def, def_terrain_avo,
-                         weather_effect, attacker_supporters, defender_supporters)
+                         weather_effect, attacker_supporters, defender_supporters, am, dm)
     can_counter = _can_counter(attacker, defender)
+    if ctx is not None:
+        if sr.brave(attacker):
+            fc["times"] = 2
+        dw = defender.weapon
+        if not can_counter and gap <= 2 and sr.skilled(defender, "counter") and defender.can_use_weapon() \
+                and dw.get("type") != "staff":
+            can_counter = True
+        if can_counter and sr.blocks_counter(ctx, attacker, defender, (attacker.x, attacker.y), gap):
+            can_counter = False
     counter = {}
     if can_counter:
         counter = _strike_numbers(defender, attacker, atk_terrain_def, atk_terrain_avo,
-                                  weather_effect, defender_supporters, attacker_supporters)
+                                  weather_effect, defender_supporters, attacker_supporters, dm, am)
     fc.update(counter=counter, can_counter=can_counter, no_weapon=False)
     return fc
 
@@ -393,7 +437,8 @@ def resolve_combat(attacker: Unit, defender: Unit,
                     attacker_supporters: "list[Unit] | None" = None,
                     defender_supporters: "list[Unit] | None" = None,
                     atk_terrain_def: int = 0,
-                    atk_terrain_avo: int = 0) -> dict:
+                    atk_terrain_avo: int = 0,
+                    ctx=None) -> dict:
     """
     Execute full combat exchange with all possible strikes.
 
@@ -415,7 +460,7 @@ def resolve_combat(attacker: Unit, defender: Unit,
     """
     fc = build_forecast(attacker, defender, def_terrain_def, def_terrain_avo, weather_effect,
                         attacker_supporters, defender_supporters,
-                        atk_terrain_def, atk_terrain_avo)
+                        atk_terrain_def, atk_terrain_avo, ctx)
     log = []
     events: list[dict] = []   # real, ordered strikes -- the combat animator replays these
     a_dmg = d_dmg = 0
@@ -438,6 +483,19 @@ def resolve_combat(attacker: Unit, defender: Unit,
         u.passive_used["Sol_triggered"] = False
 
     c = fc["counter"]
+    if ctx is not None:
+        # the promoted classes' rules (campaign.skill_rules): brave and Omen change the order, procs the dice
+        from campaign import skill_rules as sr
+        for s, t, f, actor in sr.strike_order(attacker, defender, fc):
+            if attacker.hp > 0 and defender.hp > 0:
+                dealt = sr.roll(s, t, f, events, actor)
+                if actor == "atk":
+                    a_dmg += dealt
+                else:
+                    d_dmg += dealt
+        alive, a_alive = defender.hp > 0, attacker.hp > 0
+        return _finish_combat(attacker, defender, chapter, log, events, a_dmg, d_dmg, alive, a_alive)
+
     # ─── Attacker strikes ───
     dmg, alive = _roll_strike(attacker, defender, fc["hit"], fc["dmg"], fc["crit"], chapter, log, events, "atk")
     a_dmg += dmg
@@ -457,7 +515,10 @@ def resolve_combat(attacker: Unit, defender: Unit,
     if alive and a_alive and fc["can_counter"] and c["dbl"]:
         d3, a_alive = _roll_strike(defender, attacker, c["hit"], c["dmg"], c["crit"], chapter, log, events, "dfd")
         d_dmg += d3
+    return _finish_combat(attacker, defender, chapter, log, events, a_dmg, d_dmg, alive, a_alive)
 
+
+def _finish_combat(attacker, defender, chapter, log, events, a_dmg, d_dmg, alive, a_alive) -> dict:
     # ─── Weapon durability: one use per strike actually made ───
     for unit, actor in ((attacker, "atk"), (defender, "dfd")):
         n = sum(1 for e in events if e["actor"] == actor)
@@ -497,4 +558,7 @@ def apply_exp(unit: Unit, amount: int) -> list[str]:
     """Apply experience to a unit and return level-up messages"""
     if amount <= 0 or not unit.is_alive:
         return []
+    if getattr(unit, "cskills", None):                    # Scholar and the like (campaign.skill_rules)
+        from campaign import skill_rules
+        amount = skill_rules.exp_after_skills(unit, amount)
     return unit.gain_exp(amount)

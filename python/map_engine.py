@@ -125,6 +125,12 @@ class ChapterMap:
         max_move = unit_movement(unit)
         blocked = {(u.x, u.y) for u in all_units
                    if u.uid != unit.uid and u.is_alive and u.team != unit.team}
+        easy = getattr(unit, "easy_tiles", None)          # promoted classes' skills (campaign.skill_rules):
+        if getattr(unit, "passes", False):                # rough ground for 1, walking through enemies
+            from campaign import skill_rules
+            foes = skill_rules.foe_teams(unit)
+            blocked = {(u.x, u.y) for u in all_units
+                       if u.uid != unit.uid and u.is_alive and u.team != unit.team and u.team not in foes}
         best = {start: 0}
         prev: dict = {}
         heap = [(0, start)]
@@ -139,6 +145,8 @@ class ChapterMap:
                 step = self.get_movement_cost(nxt[0], nxt[1], is_mounted=bool(getattr(unit, "mounted", False)))
                 if step >= 999:
                     continue
+                if easy and nxt in easy:
+                    step = 1
                 nc = cost + step
                 if nc <= max_move and nc < best.get(nxt, 1e9):
                     best[nxt] = nc

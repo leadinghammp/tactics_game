@@ -164,17 +164,36 @@ func portrait(key: String, into: Control) -> void:
 	pic.custom_minimum_size = Vector2(288, 240)
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	if FileAccess.file_exists("res://portraits/%s.png" % key):
-		pic.texture = DB.load_png("res://portraits/%s.png" % key)
+	var st = main.state
+	var cls: String = st.members[key].cls if st != null and st.members.has(key) else DB.people[key].cls
+	var path := portrait_path(key, cls)
+	if path != "":
+		pic.texture = DB.load_png(path)
 	else:
-		var sheet: String = DB.d.player_classes[DB.people[key].cls].sheet
-		var a := AtlasTexture.new()
-		a.atlas = DB.load_png("res://sprites/%s_player.webp" % sheet)
-		var c: Array = DB.read_json("res://sprites/%s.json" % sheet)["idle_down_0"]
-		a.region = Rect2(c[0], c[1], c[2], c[3])
-		pic.texture = a
+		pic.texture = class_sprite(DB.d.class_tree[cls].sheet)
 		pic.custom_minimum_size = Vector2(288, 192)
 	into.add_child(pic)
+
+
+## A class variant, portraits/<key>__<look>.png, where the look is the map sprite of the class now held (rider, knight,
+## thief, mage, cleric): a promotion that changes how someone looks changes their portrait too. Else portraits/<key>.png;
+## "" when neither exists.
+static func portrait_path(key: String, cls: String) -> String:
+	if DB.d.class_tree.has(cls):
+		var variant := "res://portraits/%s__%s.png" % [key, DB.d.class_tree[cls].sheet]
+		if FileAccess.file_exists(variant):
+			return variant
+	var own := "res://portraits/%s.png" % key
+	return own if FileAccess.file_exists(own) else ""
+
+
+## the first standing frame of a class's map sprite
+func class_sprite(sheet: String) -> AtlasTexture:
+	var a := AtlasTexture.new()
+	a.atlas = DB.load_png("res://sprites/%s_player.webp" % sheet)
+	var c: Array = DB.read_json("res://sprites/%s.json" % sheet)["idle_down_0"]
+	a.region = Rect2(c[0], c[1], c[2], c[3])
+	return a
 
 
 func names(keys: Array) -> String:
@@ -196,6 +215,7 @@ func title(message := "") -> void:
 		button("Other campaigns", all_runs)
 	var fresh := button("New campaign", new_campaign)
 	button("Single battle", battle_list)
+	button("Classes", classes)
 	var options := row()
 	for made in [button("Side-view battles: %s" % ("on" if main.settings.side_view else "off"), func():
 				main.change_setting("side_view", not main.settings.side_view)
@@ -206,6 +226,55 @@ func title(message := "") -> void:
 		made.size_flags_horizontal = SIZE_EXPAND_FILL
 	button("Quit", func(): get_tree().quit())
 	(first if first else fresh).grab_focus()
+
+
+## every class of one line: what it carries, how it moves, what it can do
+func classes(base := "cavalier") -> void:
+	var tree: Dictionary = DB.d.class_tree
+	page("Classes", 1120, 680)
+	line("Promotion: level 10 and a Master Seal, then level 20 and an Advanced Seal. A second promotion keeps the first one's skill.", DIM, 14)
+	line("Recruits who join at level 10 or higher bring the seals for their level.", DIM, 14)
+	var tabs := row()
+	for id in tree:
+		if tree[id].tier == 0:
+			var made := button(tree[id].name, func(): classes(id), tabs)
+			made.size_flags_horizontal = SIZE_EXPAND_FILL
+			if id == base:
+				made.add_theme_color_override("font_color", GOLD)
+	var body := scroller(500)
+	var order: Array = [base]
+	for t1 in tree:
+		if tree[t1].parent == base:
+			order.append(t1)
+			order += tree.keys().filter(func(id): return tree[id].parent == t1)
+	for id in order:
+		var c: Dictionary = tree[id]
+		var head := row(body)
+		var pad := Control.new()
+		pad.custom_minimum_size = Vector2(28 * c.tier, 0)
+		head.add_child(pad)
+		var icon := TextureRect.new()
+		icon.texture = class_sprite(c.sheet)
+		icon.custom_minimum_size = Vector2(40, 40)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		head.add_child(icon)
+		var words := VBoxContainer.new()
+		words.size_flags_horizontal = SIZE_EXPAND_FILL
+		head.add_child(words)
+		line("%s   %s" % [c.name, ["base class", "first promotion", "second promotion"][c.tier]], GOLD if c.tier == 0 else TEXT, 17, words)
+		line("%s Uses %s. Move %d%s." % [c.text, DB.weapon_words(id), c.move, ", mounted" if c.mounted else (", armoured" if c.armoured else "")],
+			DIM, 14, words)
+		var stats: Array = DB.d.rules.stats
+		var grows := "Growth " + "  ".join(range(stats.size()).map(func(i): return "%s %d%%" % [STAT_NAMES[stats[i]], DB.round_even(c.growth[i] * 100)]))
+		if c.tier:
+			grows += ".   On promotion " + ", ".join(STAT_NAMES.keys().filter(func(x): return c.bonus.has(x)).map(
+				func(x): return "%s +%d" % [STAT_NAMES[x], c.bonus[x]]))
+		line(grows + ".", DIM, 13, words)
+		if c.skills.size():
+			var sk: Dictionary = DB.d.skills[c.skills[-1]]
+			line("%s: %s" % [sk.name, sk.text], GOOD, 14, words)
+	button("Back", title)
 
 
 func all_runs() -> void:
@@ -334,7 +403,10 @@ func camp(who := "", tab := "Pack", message := "") -> void:
 	var list := ItemList.new()
 	list.custom_minimum_size = Vector2(290, 520)
 	for k in army:
-		list.add_item("%s, %s %d" % [DB.person(k), st.class_title(k), st.members[k].level])
+		var ready: bool = st.promotions(k).any(func(p): return p.ok)
+		list.add_item("%s, %s %d%s" % [DB.person(k), st.class_title(k), st.members[k].level, "  - can promote" if ready else ""])
+		if ready:
+			list.set_item_custom_fg_color(list.item_count - 1, GOLD)
 	list.select(army.find(who))
 	list.item_selected.connect(func(i): camp(army[i], tab))
 	cols.add_child(list)
@@ -347,6 +419,11 @@ func camp(who := "", tab := "Pack", message := "") -> void:
 	line(c.name + ("  (lord)" if c.lord else ""), GOLD, 21, middle)
 	line("%s, level %d, %d exp" % [st.class_title(who), m.level, m.exp], TEXT, 16, middle)
 	line("  ".join(STAT_NAMES.keys().map(func(s): return "%s %d" % [STAT_NAMES[s], m.stats[s]])), DIM, 15, middle)
+	var k: Dictionary = DB.d.class_tree[m.cls]
+	line("Uses %s. Move %d%s." % [DB.weapon_words(m.cls), k.move, ", mounted" if k.mounted else (", armoured" if k.armoured else "")],
+		DIM, 14, middle)
+	for s in k.skills:
+		line("%s: %s" % [DB.d.skills[s].name, DB.d.skills[s].text], GOOD, 14, middle)
 	line(c.bio, DIM, 14, middle)
 
 	var right := VBoxContainer.new()
@@ -369,6 +446,8 @@ func camp(who := "", tab := "Pack", message := "") -> void:
 			_bonds(who, body)
 		"Shop":
 			_shop(who, body)
+		_ when tab.begins_with("Give "):
+			_give(who, int(tab.substr(5)), body)
 	button("Done", func():
 		_keep()
 		brief(true), right)
@@ -381,6 +460,9 @@ func _keep() -> void:
 
 func item_line(id: String) -> String:
 	var it: Dictionary = DB.d.items[id]
+	if it.has("type") and it.type == "tome":
+		return "%s (%s): might %d, hit %d, crit %d, weight %d, range %d-%d" % [it.name, DB.d.kind_names[it.kind].trim_suffix("s"),
+			it.might, it.hit, it.crit, it.weight, it.range[0], it.range[1]]
 	if it.has("type"):
 		return "%s: might %d, hit %d, crit %d, weight %d, range %s%s" % [it.name, it.might, it.hit, it.crit, it.weight,
 			str(it.range[0]) if it.range[0] == it.range[1] else "%d-%d" % it.range, ", breaks armour" if it.has("effective") else ""] \
@@ -407,22 +489,90 @@ func _pack(who: String, into: Control) -> void:
 			button("Leave behind", func():
 				inv.remove_at(i)
 				camp(who, "Pack"), r)
+		if st.army().size() > 1:
+			button("Give to...", func(): camp(who, "Give %d" % i), r)
+
+
+## who may take the thing at `index` in this soldier's pack
+func _give(who: String, index: int, into: Control) -> void:
+	var st = main.state
+	var inv: Array = st.members[who].inventory
+	if index >= inv.size():
+		return camp(who, "Pack")
+	var it: Dictionary = DB.d.items[inv[index]]
+	line("Give the %s to:" % it.name, TEXT, 16, into)
+	for k in st.army():
+		if k == who:
+			continue
+		var full: bool = st.members[k].inventory.size() >= DB.d.camp.carry
+		var note := " (can use it)" if it.has("type") and st.can_use(k, inv[index]) else ""
+		button("%s, %s %d%s%s" % [DB.person(k), st.class_title(k), st.members[k].level, note, "  - carries %d, full" % DB.d.camp.carry if full else ""],
+			func():
+				var why: String = st.give(who, k, index)
+				camp(who, "Pack", why if why != "" else "%s gave the %s to %s." % [DB.person(who), it.name, DB.person(k)]),
+			into, not full)
+	button("Back", func(): camp(who, "Pack"), into)
 
 
 func _promote(who: String, into: Control) -> void:
 	var st = main.state
+	var m: Dictionary = st.members[who]
+	var now: Dictionary = DB.d.class_tree[m.cls]
 	var options: Array = st.promotions(who)
+	line("%s: %s" % [now.name, now.text], DIM, 14, into)
 	if options.is_empty():
 		line("There is nothing beyond this class.", DIM, 16, into)
 	for p in options:
 		var k: Dictionary = DB.d.class_tree[p.id]
-		line("%s  (%s)" % [p.name, ", ".join(k.weapons)], GOLD, 18, into)
-		line("  ".join(k.bonus.keys().map(func(s): return "%s +%d" % [STAT_NAMES[s], k.bonus[s]])), TEXT, 15, into)
+		var head := row(into)
+		var icon := TextureRect.new()
+		icon.texture = class_sprite(k.sheet)
+		icon.custom_minimum_size = Vector2(48, 48)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		head.add_child(icon)
+		line(p.name, GOLD, 20, head).size_flags_vertical = SIZE_SHRINK_CENTER
+		line(k.text, TEXT, 15, into)
+		var how := "Uses %s. Move %d%s%s." % [DB.weapon_words(p.id), k.move, " (%+d)" % (k.move - now.move) if k.move != now.move else "",
+			", mounted" if k.mounted else (", armoured" if k.armoured else "")]
+		line(how, TEXT, 15, into)
+		line("On promotion: " + ", ".join(STAT_NAMES.keys().filter(func(s): return k.bonus.has(s)).map(
+			func(s): return "%s +%d" % [STAT_NAMES[s], k.bonus[s]])), TEXT, 15, into)
+		var grew: Array = []
+		for i in DB.d.rules.stats.size():
+			var diff: int = DB.round_even(k.growth[i] * 100) - DB.round_even(now.growth[i] * 100)
+			if diff != 0:
+				grew.append("%s %+d%%" % [STAT_NAMES[DB.d.rules.stats[i]], diff])
+		if grew.size():
+			line("Growth: " + ", ".join(grew), DIM, 14, into)
+		var s: Dictionary = DB.d.skills[k.skills[-1]]
+		line("New skill, %s: %s" % [s.name, s.text], GOOD, 15, into)
+		var next: Array = DB.d.class_tree.keys().filter(func(id): return DB.d.class_tree[id].parent == p.id)
+		if next.size():
+			line("Leads on to " + ", ".join(next.map(func(id): return DB.d.class_tree[id].name)) + ".", DIM, 14, into)
 		button("Promote to %s" % p.name if p.ok else "Not yet: " + p.why, func():
 			st.promote(who, p.id)
 			main.sound.play("level_up")
-			camp(who, "Pack", "%s is now a %s." % [DB.person(who), p.name]), into, p.ok)
+			camp(who, "Pack", "%s is now a %s: %s. New skill: %s." % [DB.person(who), p.name, ", ".join(
+				STAT_NAMES.keys().filter(func(x): return k.bonus.has(x)).map(func(x): return "%s +%d" % [STAT_NAMES[x], k.bonus[x]])),
+				DB.d.skills[k.skills[-1]].name]), into, p.ok)
 		gap(6, into)
+	_line_tree(m.cls, into)
+
+
+## the whole class line this soldier belongs to, where they stand marked
+func _line_tree(cls: String, into: Control) -> void:
+	var tree: Dictionary = DB.d.class_tree
+	var base: String = tree[cls].line
+	gap(4, into)
+	line("The %s line" % tree[base].name, GOLD, 16, into)
+	var mark := func(id): return ("> %s <" % tree[id].name) if id == cls else tree[id].name
+	for t1 in tree:
+		if tree[t1].parent != base:
+			continue
+		var kids: Array = tree.keys().filter(func(id): return tree[id].parent == t1)
+		line("%s:  %s" % [mark.call(t1), ", ".join(kids.map(func(id): return mark.call(id)))],
+			GOOD if cls == t1 or cls in kids else DIM, 14, into)
 
 
 func _bonds(who: String, into: Control) -> void:
@@ -447,9 +597,10 @@ func _shop(who: String, into: Control) -> void:
 		var it: Dictionary = DB.d.items[id]
 		if it.has("type") and not st.can_use(who, id):
 			continue
-		button("%s, %d gold" % [item_line(id), it.cost], func():
+		var cost: int = st.price(id)
+		button("%s, %d gold" % [item_line(id), cost], func():
 			var why: String = st.buy(who, id)
-			camp(who, "Shop", why if why != "" else "Bought the %s." % it.name), into, st.gold >= it.cost)
+			camp(who, "Shop", why if why != "" else "Bought the %s." % it.name), into, st.gold >= cost)
 
 
 # ── after a battle ───────────────────────────────────────────────────────

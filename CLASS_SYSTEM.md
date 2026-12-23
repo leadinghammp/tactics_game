@@ -1,3 +1,10 @@
+> **Built (2026-12-21):** the campaign's classes are data in `python/campaign/class_book.py` (weapons, move,
+> mount, armour, growth, skills for all 120) on top of the tree shape in `python/class_tree.py`, exported to the
+> Godot game. The generated reference is `markdown/CLASS_BOOK.md`. Where this design file and the book differ
+> (shields are a skill, not a weapon; Retainer carries sword, axe and hammer), the book is what the game plays.
+> Promotion gates stay at level 10 and 20 with a Master or Advanced Seal; recruits who join at level 10 or 20 and
+> above bring the seals for their level.
+
 <!-- This file merges the following original documents, concatenated in full -->
 <!-- so no content was lost. See MAINTENANCE_LOG.md for why. Originals are -->
 <!-- preserved unmodified in archive/legacy_docs/. -->

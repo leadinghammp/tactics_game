@@ -4,7 +4,9 @@ extends RefCounted
 ##   normal     every finished chapter     save any time      load any save
 ##   hardcore   the start of this chapter  suspend only       start the chapter again
 ##   iron       the start of this chapter  suspend only       the run ends, with a summary
-## A suspended battle is used up by loading it, so it is never a way to take a turn back.
+## In Hardcore and Iron the battle in progress is kept in suspend.json after every action and at every end of
+## turn, with the dice, so closing the game is the same as suspending and reloading cannot change a roll or a turn.
+## A defeat removes it.
 
 const DB = preload("res://core/db.gd")
 const State = preload("res://core/state.gd")
@@ -104,10 +106,17 @@ func chapter_done(st) -> void:
 	_forget("battle.json")
 
 
-## Normal keeps a battle save until the next one; the other modes suspend, which ends the session.
-func save_battle(st, b) -> void:
-	write(file("battle.json" if st.mode == "normal" else "suspend.json"), {"state": st.to_dict(), "battle": b.to_dict()})
+## Normal keeps a battle save until the next one; the other modes suspend, which ends the session, and also keep
+## the battle this way by themselves. phase "ai": the player had ended the turn, so it resumes with the others' moves.
+func save_battle(st, b, phase := "player") -> void:
+	write(file("battle.json" if st.mode == "normal" else "suspend.json"),
+		{"state": st.to_dict(), "battle": b.to_dict(), "dice": b.dice.s, "phase": phase})
 	_touch()
+
+
+## a lost battle in Hardcore: the chapter starts again, so the kept battle goes
+func lost() -> void:
+	_forget("suspend.json")
 
 
 # ── reading ──────────────────────────────────────────────────────────────
@@ -130,15 +139,14 @@ func choices() -> Array:
 	return out
 
 
-## -> {state, battle (a dictionary, or null)}
+## -> {state, battle (a dictionary, or null), dice (null in Normal and in older saves), phase}
 func open(which: String) -> Dictionary:
 	var d: Dictionary = read(file(which))
-	if which == "suspend.json":
-		_forget(which)
 	var st = State.new()
 	st.read_dict(d.state if d.has("battle") else d)
 	_touch()
-	return {"state": st, "battle": d.get("battle")}
+	return {"state": st, "battle": d.get("battle"), "dice": d.get("dice") if st.mode != "normal" else null,
+		"phase": d.get("phase", "player")}
 
 
 # ── the end ──────────────────────────────────────────────────────────────

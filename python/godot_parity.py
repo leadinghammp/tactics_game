@@ -2,6 +2,9 @@
 
     python godot_parity.py [seeds]        -> ../godot/tests/parity.json   (test data, never shipped)
 
+A seed written with a p (7p) records a campaign in which the army promotes (promote_army), so the promoted classes'
+skills (campaign/skill_rules.py) are compared too.
+
 Both sides use the same small random generator (Dice here, dice.gd there), the computer plays both armies, and
 every unit's place and HP is written down after every phase. The Godot test must reproduce every line.
 """
@@ -35,6 +38,7 @@ class Dice:
 
 random.Random = Dice
 
+from campaign import gear, skill_rules                                 # noqa: E402
 from campaign.battle import Battle                                     # noqa: E402
 from campaign.state import CampaignState, Outcome                      # noqa: E402
 
@@ -74,21 +78,51 @@ def play(b, lines) -> str:
     return b.result
 
 
+def promote_army(st, turn: int) -> list:
+    """Before a chapter of a promoting run, everyone at a level gate takes a seal (unless carrying one) and one of
+    their next classes, taken in turn (`turn`: the seed plus the promotions made so far) so every class gets its go
+    and no dice are spent. From chapter 8 (18) anyone below level 10 (20) is lifted to it, so most of the army
+    promotes twice. tests/parity_test.gd does the same."""
+    book = skill_rules.book()
+    done = []
+    for k in st.in_army():
+        m = st.members[k]
+        options = [i for i, c in book.items() if c["parent"] == m.cls]
+        if not options:
+            continue
+        pick = options[(turn + len(done)) % len(options)]
+        seal = list(gear.SEALS)[book[pick]["tier"] - 1]
+        need = gear.SEALS[seal][2]
+        if m.level < need and st.chapter >= need - 2:     # lift the laggards, so most classes take the field
+            m.level = need
+        if m.level < need:
+            continue
+        if seal not in m.inventory:
+            m.inventory.append(seal)
+        if st.promote(k, pick):
+            done.append([k, pick])
+    return done
+
+
 def summary(st) -> dict:
     x, y = st.net()
     return dict(army=st.in_army(), places={k: [round(v, 6) for v in st.unit_xy(k)] for k in st.belief.ids}, net=[round(x, 6), round(y, 6)], sector=st.sector(),
                 stance={k: h.stance for k, h in st.houses.items()}, heads={k: h.head_uid for k, h in st.houses.items()},
                 factions=st.factions.to_dict(), supports=st.supports.to_dict(), endings=st.endings_reachable(),
-                members={k: [m.status, m.level, m.exp, list(m.stats.values()), m.inventory] for k, m in st.members.items()})
+                members={k: [m.status, m.level, m.exp, list(m.stats.values()), m.inventory, m.cls] for k, m in st.members.items()})
 
 
-def campaign(seed: int) -> dict:
+def campaign(seed: int, promote: bool = False) -> dict:
     dice = Dice(seed)
     random.randint = dice.randint
     st = CampaignState.new("normal", seed)
     chapters = []
+    ups = 0
     for n in range(1, 29):
         rec = dict(chapter=n, tries=[])
+        if promote:
+            rec["promoted"] = promote_army(st, seed + ups)
+            ups += len(rec["promoted"])
         saved = json.dumps(st.to_dict())
         out = None
         for _ in range(2):
@@ -118,15 +152,16 @@ def campaign(seed: int) -> dict:
             break
         st.advance()
         st = CampaignState.from_dict(json.loads(json.dumps(st.to_dict())))
-    return dict(seed=seed, chapters=chapters)
+    return dict(seed=seed, chapters=chapters, promote=promote)
 
 
 if __name__ == "__main__":
-    seeds = [int(s) for s in sys.argv[1:]] or [1, 2, 3, 4]
-    runs = [campaign(s) for s in seeds]
+    seeds = sys.argv[1:] or ["1", "2", "3", "4"]
+    runs = [campaign(int(s.rstrip("p")), s.endswith("p")) for s in seeds]
     OUT.write_text(json.dumps(runs), encoding="utf-8")
     for r in runs:
         t = [x for c in r["chapters"] for x in c["tries"]]
-        print(f"seed {r['seed']}: {len(r['chapters'])} chapters, {len(t)} battles, "
+        ups = sum(len(c.get("promoted", [])) for c in r["chapters"])
+        print(f"seed {r['seed']}{' promoting' if r['promote'] else ''}: {len(r['chapters'])} chapters, {len(t)} battles, {ups} promotions, "
               f"{sum(x['result'] == 'win' for x in t)} won, {sum(len(x['lines']) for x in t)} phases")
     print(OUT, f"{OUT.stat().st_size / 1e6:.1f} MB")

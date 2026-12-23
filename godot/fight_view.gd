@@ -1,7 +1,8 @@
 extends Control
 ## The side-view battle: replays the strikes the rules have already decided, in a window over the map.
-## Fighters with painted art (battle/<key>.webp) use it; people without their own art use their class's
-## (battle/class_<sheet>.webp, its team cloth recoloured); everyone else is their map sprite, enlarged.
+## Fighters with painted art (battle/<key>.webp) use it; people without their own art use their promoted class's
+## (battle/promo_<class tree id>.webp), then their class's (battle/class_<sheet>.webp, its team cloth recoloured);
+## everyone else is their map sprite, enlarged.
 
 signal finished
 
@@ -71,15 +72,29 @@ func play(list: Array, forecast: Dictionary, hp_before: Dictionary, biome: Strin
 
 func _fighter(u, hp_before: Dictionary) -> Dictionary:
 	var key: String = u.key if u.key != "" else u.talk_key
-	var own: Dictionary = _own_art(key)
+	var own: Dictionary = _own_art(key) if _keeps_look(u, key) else {}
 	if own.is_empty() and key == "" and u.boss:
 		for k in _boss_art_keys(u.name):
 			own = _own_art(k)
 			if not own.is_empty():
 				break
+	if own.is_empty() and u.cls != "":       # a player in a promoted class: battle/promo_<class tree id>
+		own = _own_art("promo_" + u.cls)
 	if own.is_empty() and u.sheet != "cart":   # no art of their own: their class's, in their team's colours
 		own = _class_art(u.sheet, u.team)
 	return {"unit": u, "hp": hp_before[u], "shown": float(hp_before[u]), "move": "stand", "frame": 0.0, "art": own}
+
+
+## a person's own art shows only while their class looks like the class they were painted in (same map sheet);
+## reclassed or promoted into another look (a mage's tome, a lancer's horse), they fight in that class's art
+static func _keeps_look(u, key: String) -> bool:
+	if u.cls == "" or not DB.people.has(key):
+		return true
+	var tree: Dictionary = DB.d.class_tree
+	var first: String = DB.people[key].cls
+	if not tree.has(u.cls) or not tree.has(first):
+		return true
+	return tree[u.cls].sheet == tree[first].sheet
 
 
 ## battle/<key>, loaded once; {} when there is no such sheet
@@ -224,6 +239,10 @@ func _land() -> void:
 		return
 	t.hp = now.hp_after
 	t.move = "death" if t.hp <= 0 else "hurt"
+	var by := _side(now.by)
+	by.hp = now.get("by_hp", by.hp)                   # a skill may have healed the striker
+	for k in now.get("skills", []):
+		pops.append([DB.d.skills[k].name, LEFT_X if by == left else RIGHT_X, -8.0, Color("#7fd08a")])
 	pops.append([str(now.dmg), x, 0.0, Color("#ffd35c") if now.crit else Color.WHITE])
 	if now.crit:
 		pops.append(["Critical!", x, -4.0, Color("#ffd35c")])
@@ -279,7 +298,8 @@ func _draw_card(f: Dictionary, at: Vector2, font: Font) -> void:
 	draw_string(font, at + Vector2(12, 30), u.name, HORIZONTAL_ALIGNMENT_LEFT, 250, 20, Color.WHITE)
 	draw_string(font, at + Vector2(12, 52), u.weapon.name if u.weapon else "Unarmed", HORIZONTAL_ALIGNMENT_LEFT, 250, 15, Color("#c9c2ae"))
 	var num: Dictionary = numbers.get(u, {})
-	var line := "Hit %d   Damage %d%s   Crit %d" % [num.hit, num.dmg, " x2" if num.dbl else "", num.crit] if num.size() else "Cannot strike back"
+	var times: int = ((2 if num.dbl else 1) + num.get("times", 1) - 1) if num.size() else 1
+	var line := "Hit %d   Damage %d%s   Crit %d" % [num.hit, num.dmg, " x%d" % times if times > 1 else "", num.crit] if num.size() else "Cannot strike back"
 	draw_string(font, at + Vector2(150, 30), line, HORIZONTAL_ALIGNMENT_RIGHT, 234, 15, Color("#e9e2cf"))
 	var width := 300.0
 	draw_rect(Rect2(at + Vector2(12, 68), Vector2(width + 4, 18)), Color("#0c0f15"))

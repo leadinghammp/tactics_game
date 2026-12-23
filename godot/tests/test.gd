@@ -102,6 +102,46 @@ func check_files() -> void:
 				if f < 0 or f >= a.cells.size():
 					fail("battle/%s.json: %s points past its frames" % [k, m])
 	print("painted fighters: ", painted)
+	check_portraits()
+
+
+## portraits/<key>.png, and class variants portraits/<key>__<look>.png for a look that person's class line can reach
+func check_portraits() -> void:
+	var Screens = load("res://screens.gd")
+	var reach := {}                                  # base class -> looks its promotions can wear
+	for k in DB.d.class_tree:
+		var b: String = k
+		while DB.d.class_tree[b].parent != "":
+			b = DB.d.class_tree[b].parent
+		reach[b] = reach.get(b, {})
+		reach[b][DB.d.class_tree[k].sheet] = true
+	var variants := 0
+	for f in DirAccess.get_files_at("res://portraits"):
+		if not f.ends_with(".png"):
+			continue
+		var parts := f.get_basename().split("__")
+		if not DB.people.has(parts[0]):
+			fail("portraits/%s: nobody is called %s" % [f, parts[0]])
+			continue
+		if parts.size() == 1:
+			continue
+		variants += 1
+		var cls: String = DB.people[parts[0]].cls
+		if not DB.d.class_tree.has(cls) or not reach.get(cls, {}).has(parts[1]):
+			fail("portraits/%s: %s's class line never looks like a %s" % [f, parts[0], parts[1]])
+		elif not FileAccess.file_exists("res://portraits/%s.png" % parts[0]):
+			fail("portraits/%s: a variant without the person's own portrait" % f)
+	# the lookup: the variant for a class of that look, else the person's own
+	for k in DB.people:
+		var own: String = Screens.portrait_path(k, DB.people[k].cls)
+		if own != ("res://portraits/%s.png" % k if FileAccess.file_exists("res://portraits/%s.png" % k) else ""):
+			fail("portrait of %s in their first class: %s" % [k, own])
+		for c in DB.d.class_tree:
+			var want := "res://portraits/%s__%s.png" % [k, DB.d.class_tree[c].sheet]
+			var got: String = Screens.portrait_path(k, c)
+			if FileAccess.file_exists(want) and got != want:
+				fail("portrait of %s as %s: %s" % [k, c, got])
+	print("portraits: %d people, %d class variants" % [DirAccess.get_files_at("res://portraits").size() - variants, variants])
 
 
 func check_camp() -> void:

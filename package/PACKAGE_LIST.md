@@ -9,7 +9,7 @@ This list is written by the build. Don't edit it or the `game` folder by hand; t
 
 | File | Why |
 |---|---|
-| `dist/FireAndWind.exe` | the whole game in one file (about 14 MB): the game's own Godot player plus the 240 files below, compressed; on first start it unpacks to `%LOCALAPPDATA%\FireAndWind\engine\` |
+| `dist/FireAndWind.exe` | the whole game in one file (about 14 MB): the game's own Godot player plus the 393 files below, compressed; on first start it unpacks to `%LOCALAPPDATA%\FireAndWind\engine\` |
 | `dist/GODOT_LICENSE.txt` | Godot's licence asks for this notice to travel with the game |
 
 Nothing else is needed: no Python, no Godot install, no other folders. Saves go to
@@ -38,30 +38,30 @@ sound and side-view battles. The Python code is where the data and art come from
 | `python/asset_pipeline/map_sprites/` | `recolour.py`, `class_specs.py`, `common.py` |
 | `python/asset_pipeline/tiles/nature.py` | tile settings the map painter uses |
 
-## The game's files: 240 files, 7.73 MB
+## The game's files: 393 files, 11.48 MB
 
 These are in `package/game/`, laid out as the game expects them.
 
-### Program and data: 16 files, 0.37 MB
+### Program and data: 16 files, 0.47 MB
 
 | File | Size | What it is |
 |---|---|---|
 | `project.godot` | 0.5 KB | Godot settings: window size, 30 frames a second, start scene, save folder |
 | `main.tscn` | 0.1 KB | start scene |
-| `main.gd` | 28.2 KB | the battle screen: input, drawing, fog, the computer's turns, the campaign's order of screens |
-| `screens.gd` | 24.5 KB | title, saves, brief, camp, shop, results, crossroads, belief square, endings |
-| `fight_view.gd` | 13.6 KB | the side-view battle scene |
+| `main.gd` | 32.0 KB | the battle screen: input, drawing, fog, the computer's turns, the campaign's order of screens |
+| `screens.gd` | 32.1 KB | title, saves, brief, camp, shop, results, crossroads, belief square, endings |
+| `fight_view.gd` | 17.5 KB | the side-view battle scene |
 | `sound.gd` | 0.8 KB | sound effects |
 | `rich_label.gd` | 2.6 KB | the battle panel's coloured text |
-| `core/battle.gd` | 34.3 KB | a battle's rules: placing, moving, fighting, healing, talking, winning, the computer players |
-| `core/state.gd` | 20.4 KB | the campaign: army, houses, factions, supports, beliefs, route, camp |
+| `core/battle.gd` | 47.5 KB | a battle's rules: placing, moving, fighting, healing, talking, winning, the computer players |
+| `core/state.gd` | 24.3 KB | the campaign: army, houses, factions, supports, beliefs, route, camp |
 | `core/belief.gd` | 7.9 KB | the belief square and how beliefs move |
-| `core/saves.gd` | 5.9 KB | saving and loading, Normal, Iron and Hardcore |
-| `core/unit.gd` | 2.2 KB | one soldier |
-| `core/db.gd` | 3.5 KB | reads the data and the art |
+| `core/saves.gd` | 6.7 KB | saving and loading, Normal, Iron and Hardcore |
+| `core/unit.gd` | 2.6 KB | one soldier |
+| `core/db.gd` | 5.2 KB | reads the data and the art |
 | `core/dice.gd` | 0.5 KB | the random numbers |
 | `.godot/global_script_class_cache.cfg` | 0.0 KB | Godot looks for this list of named scripts at start (the game has none) |
-| `data/campaign.json` | 0.23 MB | every rule, class, weapon, person, house, faction, chapter, map layout and story text |
+| `data/campaign.json` | 0.30 MB | every rule, class, weapon, person, house, faction, chapter, map layout and story text |
 
 ### Maps: 58 files, 5.69 MB
 
@@ -126,7 +126,7 @@ These are in `package/game/`, laid out as the game expects them.
 | `maps/a3_treaty_field.webp` | 0.20 MB | map for chapter 26, The Treaty Field; chapter 26, The Treaty Field |
 | `maps/a3_tribunal.webp` | 66.5 KB | map for chapter 26, The Tribunal at Moot Hall; chapter 26, The Tribunal at Moot Hall |
 
-### Map sprites: 98 files, 0.29 MB
+### Map sprites: 103 files, 0.31 MB
 
 | File | Size | What it is |
 |---|---|---|
@@ -154,6 +154,7 @@ These are in `package/game/`, laid out as the game expects them.
 | `sprites/cleric_ally.webp` | 3.2 KB | map sprites: cleric ally |
 | `sprites/cleric_enemy.webp` | 3.2 KB | map sprites: cleric enemy |
 | `sprites/cleric_neutral.webp` | 3.1 KB | map sprites: cleric neutral |
+| `sprites/cleric_player.webp` | 3.2 KB | map sprites: cleric player |
 | `sprites/clerk.json` | 2.1 KB | map sprites: clerk |
 | `sprites/clerk_npc.webp` | 2.7 KB | map sprites: clerk npc |
 | `sprites/clerk_player.webp` | 2.7 KB | map sprites: clerk player |
@@ -177,10 +178,12 @@ These are in `package/game/`, laid out as the game expects them.
 | `sprites/knight_ally.webp` | 3.8 KB | map sprites: knight ally |
 | `sprites/knight_enemy.webp` | 3.8 KB | map sprites: knight enemy |
 | `sprites/knight_neutral.webp` | 3.8 KB | map sprites: knight neutral |
+| `sprites/knight_player.webp` | 3.8 KB | map sprites: knight player |
 | `sprites/mage.json` | 2.1 KB | map sprites: mage |
 | `sprites/mage_ally.webp` | 3.1 KB | map sprites: mage ally |
 | `sprites/mage_enemy.webp` | 3.1 KB | map sprites: mage enemy |
 | `sprites/mage_neutral.webp` | 3.1 KB | map sprites: mage neutral |
+| `sprites/mage_player.webp` | 3.1 KB | map sprites: mage player |
 | `sprites/man_at_arms.json` | 2.1 KB | map sprites: man at arms |
 | `sprites/man_at_arms_enemy.webp` | 4.2 KB | map sprites: man at arms enemy |
 | `sprites/man_at_arms_player.webp` | 4.2 KB | map sprites: man at arms player |
@@ -191,6 +194,7 @@ These are in `package/game/`, laid out as the game expects them.
 | `sprites/rider_ally.webp` | 3.7 KB | map sprites: rider ally |
 | `sprites/rider_enemy.webp` | 3.7 KB | map sprites: rider enemy |
 | `sprites/rider_neutral.webp` | 3.7 KB | map sprites: rider neutral |
+| `sprites/rider_player.webp` | 3.7 KB | map sprites: rider player |
 | `sprites/sapper.json` | 2.1 KB | map sprites: sapper |
 | `sprites/sapper_ally.webp` | 3.6 KB | map sprites: sapper ally |
 | `sprites/sapper_enemy.webp` | 3.6 KB | map sprites: sapper enemy |
@@ -212,6 +216,7 @@ These are in `package/game/`, laid out as the game expects them.
 | `sprites/thief_ally.webp` | 3.4 KB | map sprites: thief ally |
 | `sprites/thief_enemy.webp` | 3.4 KB | map sprites: thief enemy |
 | `sprites/thief_neutral.webp` | 3.4 KB | map sprites: thief neutral |
+| `sprites/thief_player.webp` | 3.4 KB | map sprites: thief player |
 | `sprites/villager.json` | 2.1 KB | map sprites: villager |
 | `sprites/villager_npc.webp` | 3.0 KB | map sprites: villager npc |
 | `sprites/villager_player.webp` | 3.0 KB | map sprites: villager player |
@@ -229,46 +234,194 @@ These are in `package/game/`, laid out as the game expects them.
 | `sprites/yeoman_enemy.webp` | 3.6 KB | map sprites: yeoman enemy |
 | `sprites/yeoman_player.webp` | 3.6 KB | map sprites: yeoman player |
 
-### Side view and portraits: 54 files, 1.10 MB
+### Side view and portraits: 202 files, 4.72 MB
 
 | File | Size | What it is |
 |---|---|---|
+| `battle/alfric.json` | 8.4 KB | side-view fighter: alfric |
+| `battle/alfric.webp` | 62.4 KB | side-view fighter: alfric |
+| `battle/amadea.json` | 4.1 KB | side-view fighter: amadea |
+| `battle/amadea.webp` | 28.6 KB | side-view fighter: amadea |
+| `battle/anje.json` | 4.1 KB | side-view fighter: anje |
+| `battle/anje.webp` | 25.5 KB | side-view fighter: anje |
+| `battle/anthimos.json` | 4.1 KB | side-view fighter: anthimos |
+| `battle/anthimos.webp` | 29.1 KB | side-view fighter: anthimos |
+| `battle/aurel.json` | 7.2 KB | side-view fighter: aurel |
+| `battle/aurel.webp` | 58.0 KB | side-view fighter: aurel |
+| `battle/aurelie.json` | 4.9 KB | side-view fighter: aurelie |
+| `battle/aurelie.webp` | 32.0 KB | side-view fighter: aurelie |
+| `battle/bence.json` | 7.2 KB | side-view fighter: bence |
+| `battle/bence.webp` | 54.5 KB | side-view fighter: bence |
+| `battle/bertrande.json` | 4.1 KB | side-view fighter: bertrande |
+| `battle/bertrande.webp` | 28.0 KB | side-view fighter: bertrande |
+| `battle/bozhena.json` | 7.2 KB | side-view fighter: bozhena |
+| `battle/bozhena.webp` | 52.8 KB | side-view fighter: bozhena |
 | `battle/brisa.json` | 8.3 KB | side-view fighter: brisa |
 | `battle/brisa.webp` | 67.7 KB | side-view fighter: brisa |
+| `battle/chancellor.json` | 4.1 KB | side-view fighter: chancellor |
+| `battle/chancellor.webp` | 28.0 KB | side-view fighter: chancellor |
+| `battle/class_archer.json` | 5.7 KB | side-view fighter: class archer |
+| `battle/class_archer.webp` | 37.0 KB | side-view fighter: class archer |
+| `battle/class_artificer.json` | 7.2 KB | side-view fighter: class artificer |
+| `battle/class_artificer.webp` | 54.2 KB | side-view fighter: class artificer |
+| `battle/class_brigand.json` | 7.6 KB | side-view fighter: class brigand |
+| `battle/class_brigand.webp` | 58.1 KB | side-view fighter: class brigand |
+| `battle/class_cavalier.json` | 7.2 KB | side-view fighter: class cavalier |
+| `battle/class_cavalier.webp` | 54.6 KB | side-view fighter: class cavalier |
+| `battle/class_chaplain.json` | 4.8 KB | side-view fighter: class chaplain |
+| `battle/class_chaplain.webp` | 31.1 KB | side-view fighter: class chaplain |
+| `battle/class_cleric.json` | 4.3 KB | side-view fighter: class cleric |
+| `battle/class_cleric.webp` | 24.0 KB | side-view fighter: class cleric |
+| `battle/class_clerk.json` | 3.2 KB | side-view fighter: class clerk |
+| `battle/class_clerk.webp` | 16.9 KB | side-view fighter: class clerk |
+| `battle/class_courier.json` | 3.2 KB | side-view fighter: class courier |
+| `battle/class_courier.webp` | 15.1 KB | side-view fighter: class courier |
+| `battle/class_deserter.json` | 3.2 KB | side-view fighter: class deserter |
+| `battle/class_deserter.webp` | 17.5 KB | side-view fighter: class deserter |
+| `battle/class_envoy.json` | 3.5 KB | side-view fighter: class envoy |
+| `battle/class_envoy.webp` | 19.4 KB | side-view fighter: class envoy |
+| `battle/class_fighter.json` | 7.5 KB | side-view fighter: class fighter |
+| `battle/class_fighter.webp` | 53.4 KB | side-view fighter: class fighter |
+| `battle/class_footpad.json` | 9.0 KB | side-view fighter: class footpad |
+| `battle/class_footpad.webp` | 68.0 KB | side-view fighter: class footpad |
+| `battle/class_knight.json` | 8.7 KB | side-view fighter: class knight |
+| `battle/class_knight.webp` | 79.2 KB | side-view fighter: class knight |
+| `battle/class_mage.json` | 4.9 KB | side-view fighter: class mage |
+| `battle/class_mage.webp` | 27.0 KB | side-view fighter: class mage |
+| `battle/class_man_at_arms.json` | 7.2 KB | side-view fighter: class man at arms |
+| `battle/class_man_at_arms.webp` | 57.2 KB | side-view fighter: class man at arms |
+| `battle/class_pilgrim.json` | 3.2 KB | side-view fighter: class pilgrim |
+| `battle/class_pilgrim.webp` | 16.9 KB | side-view fighter: class pilgrim |
+| `battle/class_rider.json` | 7.6 KB | side-view fighter: class rider |
+| `battle/class_rider.webp` | 55.5 KB | side-view fighter: class rider |
+| `battle/class_sapper.json` | 8.2 KB | side-view fighter: class sapper |
+| `battle/class_sapper.webp` | 64.5 KB | side-view fighter: class sapper |
+| `battle/class_savant.json` | 4.9 KB | side-view fighter: class savant |
+| `battle/class_savant.webp` | 33.6 KB | side-view fighter: class savant |
+| `battle/class_soldier.json` | 8.7 KB | side-view fighter: class soldier |
+| `battle/class_soldier.webp` | 67.9 KB | side-view fighter: class soldier |
+| `battle/class_templar.json` | 8.3 KB | side-view fighter: class templar |
+| `battle/class_templar.webp` | 70.3 KB | side-view fighter: class templar |
+| `battle/class_thaumaturge.json` | 4.1 KB | side-view fighter: class thaumaturge |
+| `battle/class_thaumaturge.webp` | 26.7 KB | side-view fighter: class thaumaturge |
+| `battle/class_thief.json` | 8.5 KB | side-view fighter: class thief |
+| `battle/class_thief.webp` | 57.7 KB | side-view fighter: class thief |
+| `battle/class_villager.json` | 3.2 KB | side-view fighter: class villager |
+| `battle/class_villager.webp` | 15.3 KB | side-view fighter: class villager |
+| `battle/class_warden.json` | 7.5 KB | side-view fighter: class warden |
+| `battle/class_warden.webp` | 58.1 KB | side-view fighter: class warden |
+| `battle/class_worker.json` | 3.2 KB | side-view fighter: class worker |
+| `battle/class_worker.webp` | 16.0 KB | side-view fighter: class worker |
+| `battle/class_wounded.json` | 3.1 KB | side-view fighter: class wounded |
+| `battle/class_wounded.webp` | 16.5 KB | side-view fighter: class wounded |
+| `battle/class_yeoman.json` | 5.3 KB | side-view fighter: class yeoman |
+| `battle/class_yeoman.webp` | 33.2 KB | side-view fighter: class yeoman |
 | `battle/corin.json` | 7.7 KB | side-view fighter: corin |
 | `battle/corin.webp` | 63.4 KB | side-view fighter: corin |
+| `battle/darab.json` | 4.1 KB | side-view fighter: darab |
+| `battle/darab.webp` | 30.6 KB | side-view fighter: darab |
 | `battle/darius.json` | 8.0 KB | side-view fighter: darius |
 | `battle/darius.webp` | 77.0 KB | side-view fighter: darius |
+| `battle/dovid.json` | 4.1 KB | side-view fighter: dovid |
+| `battle/dovid.webp` | 26.3 KB | side-view fighter: dovid |
+| `battle/edith.json` | 8.3 KB | side-view fighter: edith |
+| `battle/edith.webp` | 52.7 KB | side-view fighter: edith |
+| `battle/emeric.json` | 7.9 KB | side-view fighter: emeric |
+| `battle/emeric.webp` | 63.0 KB | side-view fighter: emeric |
+| `battle/evdokia.json` | 4.1 KB | side-view fighter: evdokia |
+| `battle/evdokia.webp` | 29.0 KB | side-view fighter: evdokia |
+| `battle/folkert.json` | 8.3 KB | side-view fighter: folkert |
+| `battle/folkert.webp` | 61.2 KB | side-view fighter: folkert |
+| `battle/goda.json` | 7.9 KB | side-view fighter: goda |
+| `battle/goda.webp` | 61.8 KB | side-view fighter: goda |
+| `battle/gwenllian.json` | 4.1 KB | side-view fighter: gwenllian |
+| `battle/gwenllian.webp` | 24.5 KB | side-view fighter: gwenllian |
 | `battle/halden.json` | 7.2 KB | side-view fighter: halden |
 | `battle/halden.webp` | 60.7 KB | side-view fighter: halden |
+| `battle/hild.json` | 4.3 KB | side-view fighter: hild |
+| `battle/hild.webp` | 27.8 KB | side-view fighter: hild |
 | `battle/idris.json` | 7.1 KB | side-view fighter: idris |
 | `battle/idris.webp` | 51.6 KB | side-view fighter: idris |
+| `battle/ildi.json` | 7.9 KB | side-view fighter: ildi |
+| `battle/ildi.webp` | 62.0 KB | side-view fighter: ildi |
 | `battle/ilsa.json` | 8.9 KB | side-view fighter: ilsa |
 | `battle/ilsa.webp` | 79.5 KB | side-view fighter: ilsa |
+| `battle/ilse.json` | 7.2 KB | side-view fighter: ilse |
+| `battle/ilse.webp` | 53.5 KB | side-view fighter: ilse |
+| `battle/imke.json` | 7.7 KB | side-view fighter: imke |
+| `battle/imke.webp` | 52.9 KB | side-view fighter: imke |
+| `battle/imperium_general.json` | 8.0 KB | side-view fighter: imperium general |
+| `battle/imperium_general.webp` | 66.4 KB | side-view fighter: imperium general |
+| `battle/iolo.json` | 7.2 KB | side-view fighter: iolo |
+| `battle/iolo.webp` | 55.4 KB | side-view fighter: iolo |
+| `battle/joan.json` | 4.6 KB | side-view fighter: joan |
+| `battle/joan.webp` | 33.1 KB | side-view fighter: joan |
+| `battle/jory.json` | 4.1 KB | side-view fighter: jory |
+| `battle/jory.webp` | 30.2 KB | side-view fighter: jory |
 | `battle/kaida.json` | 7.8 KB | side-view fighter: kaida |
 | `battle/kaida.webp` | 57.3 KB | side-view fighter: kaida |
 | `battle/leif.json` | 7.8 KB | side-view fighter: leif |
 | `battle/leif.webp` | 66.3 KB | side-view fighter: leif |
+| `battle/lorinc.json` | 4.0 KB | side-view fighter: lorinc |
+| `battle/lorinc.webp` | 27.0 KB | side-view fighter: lorinc |
+| `battle/ludmila.json` | 9.0 KB | side-view fighter: ludmila |
+| `battle/ludmila.webp` | 85.0 KB | side-view fighter: ludmila |
 | `battle/maren.json` | 5.5 KB | side-view fighter: maren |
 | `battle/maren.webp` | 35.7 KB | side-view fighter: maren |
+| `battle/milica.json` | 5.2 KB | side-view fighter: milica |
+| `battle/milica.webp` | 32.5 KB | side-view fighter: milica |
 | `battle/nerys.json` | 9.0 KB | side-view fighter: nerys |
 | `battle/nerys.webp` | 78.8 KB | side-view fighter: nerys |
+| `battle/nikifor.json` | 8.3 KB | side-view fighter: nikifor |
+| `battle/nikifor.webp` | 70.2 KB | side-view fighter: nikifor |
+| `battle/odile.json` | 7.7 KB | side-view fighter: odile |
+| `battle/odile.webp` | 54.6 KB | side-view fighter: odile |
+| `battle/osric.json` | 4.1 KB | side-view fighter: osric |
+| `battle/osric.webp` | 27.7 KB | side-view fighter: osric |
+| `battle/pau.json` | 8.4 KB | side-view fighter: pau |
+| `battle/pau.webp` | 63.1 KB | side-view fighter: pau |
+| `battle/perpetua_voss.json` | 8.7 KB | side-view fighter: perpetua voss |
+| `battle/perpetua_voss.webp` | 76.3 KB | side-view fighter: perpetua voss |
+| `battle/peyrona.json` | 4.1 KB | side-view fighter: peyrona |
+| `battle/peyrona.webp` | 27.3 KB | side-view fighter: peyrona |
 | `battle/pip.json` | 4.3 KB | side-view fighter: pip |
 | `battle/pip.webp` | 29.3 KB | side-view fighter: pip |
+| `battle/radko.json` | 7.2 KB | side-view fighter: radko |
+| `battle/radko.webp` | 52.9 KB | side-view fighter: radko |
+| `battle/radmila.json` | 8.3 KB | side-view fighter: radmila |
+| `battle/radmila.webp` | 76.0 KB | side-view fighter: radmila |
 | `battle/ragnar.json` | 7.2 KB | side-view fighter: ragnar |
 | `battle/ragnar.webp` | 59.0 KB | side-view fighter: ragnar |
+| `battle/ramonet.json` | 4.3 KB | side-view fighter: ramonet |
+| `battle/ramonet.webp` | 29.9 KB | side-view fighter: ramonet |
+| `battle/regent.json` | 8.9 KB | side-view fighter: regent |
+| `battle/regent.webp` | 89.2 KB | side-view fighter: regent |
+| `battle/rosalia.json` | 8.3 KB | side-view fighter: rosalia |
+| `battle/rosalia.webp` | 54.7 KB | side-view fighter: rosalia |
 | `battle/soraya.json` | 4.8 KB | side-view fighter: soraya |
 | `battle/soraya.webp` | 30.5 KB | side-view fighter: soraya |
 | `battle/tamsin.json` | 5.0 KB | side-view fighter: tamsin |
 | `battle/tamsin.webp` | 29.9 KB | side-view fighter: tamsin |
+| `battle/tjalda.json` | 4.9 KB | side-view fighter: tjalda |
+| `battle/tjalda.webp` | 33.1 KB | side-view fighter: tjalda |
 | `battle/tobias.json` | 9.0 KB | side-view fighter: tobias |
 | `battle/tobias.webp` | 67.8 KB | side-view fighter: tobias |
 | `battle/varek.json` | 6.0 KB | side-view fighter: varek |
 | `battle/varek.webp` | 45.5 KB | side-view fighter: varek |
+| `battle/wenceslas.json` | 4.1 KB | side-view fighter: wenceslas |
+| `battle/wenceslas.webp` | 27.9 KB | side-view fighter: wenceslas |
 | `battle/wilhelmina.json` | 4.1 KB | side-view fighter: wilhelmina |
 | `battle/wilhelmina.webp` | 26.0 KB | side-view fighter: wilhelmina |
+| `battle/wynn.json` | 7.2 KB | side-view fighter: wynn |
+| `battle/wynn.webp` | 51.1 KB | side-view fighter: wynn |
+| `battle/ysmay.json` | 4.3 KB | side-view fighter: ysmay |
+| `battle/ysmay.webp` | 27.1 KB | side-view fighter: ysmay |
 | `battle/ysolde.json` | 5.4 KB | side-view fighter: ysolde |
 | `battle/ysolde.webp` | 35.8 KB | side-view fighter: ysolde |
+| `battle/zdeno.json` | 7.2 KB | side-view fighter: zdeno |
+| `battle/zdeno.webp` | 55.4 KB | side-view fighter: zdeno |
+| `battle/zoe.json` | 4.3 KB | side-view fighter: zoe |
+| `battle/zoe.webp` | 27.1 KB | side-view fighter: zoe |
 | `portraits/brisa.png` | 2.4 KB | portrait: brisa |
 | `portraits/corin.png` | 2.5 KB | portrait: corin |
 | `portraits/darius.png` | 2.5 KB | portrait: darius |
